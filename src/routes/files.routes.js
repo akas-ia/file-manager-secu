@@ -99,7 +99,7 @@ router.get('/browse', auth, (req, res) => {
         items,
         parentPath: req.query.path ? (path.dirname(req.query.path) === '.' ? '' : path.dirname(req.query.path)) : null,
         usedBytes: getFolderSize(UPLOADS_ROOT),
-        quotaBytes: (userData?.quotaMB || 500) * 1024 * 1024
+        quotaBytes: (userData?.quotaMB || 2048) * 1024 * 1024
     });
 });
 

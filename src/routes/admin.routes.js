@@ -49,7 +49,7 @@ router.post('/users', async (req, res) => {
     const newRole = ALLOWED_ROLES.includes(role) ? role : 'USER';
     let newQuota = parseInt(quotaMB, 10);
     if (!Number.isInteger(newQuota) || newQuota <= 0) {
-        newQuota = 500;
+        newQuota = 2048; // 2 Go
     }
     const newCanManageDirs = typeof canManageDirs === 'boolean' ? canManageDirs : false;
 

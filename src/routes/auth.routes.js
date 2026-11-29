@@ -39,7 +39,7 @@ router.post('/register', async (req, res) => {
         password: hashedPassword,
         role: isFirstUser ? 'ADMIN' : 'USER',
         status: (isFirstUser || !db.settings.requireAdminApproval) ? 'APPROVED' : 'PENDING',
-        quotaMB: 500
+        quotaMB: 2048 // 2 Go
     };
 
     db.users.push(newUser);

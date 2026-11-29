@@ -88,6 +88,23 @@ function tryLoad(filePath) {
     return null;
 }
 
+// 🔄 Migration : le quota par défaut passe de 500 Mo à 2 Go (2048 Mo)
+// Seuls les comptes encore à 500 Mo (ou moins) sont concernés.
+function migrateQuotas(data) {
+    if (!data || !Array.isArray(data.users)) return;
+    let changed = false;
+    for (const u of data.users) {
+        if (!Number.isFinite(u.quotaMB) || u.quotaMB <= 500) {
+            u.quotaMB = 2048;
+            changed = true;
+        }
+    }
+    if (changed) {
+        saveData(data);
+        console.log('⬆️ Quotas migrés vers 2 Go pour les comptes concernés.');
+    }
+}
+
 // Initialisation au démarrage
 function initDatabase() {
     ensureDataDir();
@@ -95,6 +112,7 @@ function initDatabase() {
     const main = tryLoad(DB_PATH);
     if (main) {
         console.log('🔐 users.json chargé : chiffrement AES-256-GCM actif.');
+        migrateQuotas(main);
         return;
     }
 
@@ -103,6 +121,7 @@ function initDatabase() {
         console.warn('⚠️ users.json absent/altéré, restauration depuis users.json.bak.');
         fs.copyFileSync(BACKUP_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak);
         return;
     }
 
@@ -111,6 +130,7 @@ function initDatabase() {
         console.warn('⚠️ users.json et .bak absents/altérés, restauration depuis users.json.bak.1.');
         fs.copyFileSync(BACKUP2_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak2);
         return;
     }
 
@@ -139,6 +159,7 @@ function readData() {
         console.warn('⚠️ users.json absent/altéré, restauration auto depuis users.json.bak.');
         fs.copyFileSync(BACKUP_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak);
         return bak;
     }
     const bak2 = tryLoad(BACKUP2_PATH);
@@ -146,6 +167,7 @@ function readData() {
         console.warn('⚠️ users.json et .bak absents/altérés, restauration auto depuis users.json.bak.1.');
         fs.copyFileSync(BACKUP2_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak2);
         return bak2;
     }
 
