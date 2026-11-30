@@ -3,14 +3,14 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const auth = require('../middlewares/auth');
 const admin = require('../middlewares/admin');
-const { readData, saveData } = require('../config/database');
+const { readData, saveData, logActivity, DEFAULT_PERMISSIONS } = require('../config/database');
 
 router.use(auth, admin);
 
 const ALLOWED_STATUSES = ['APPROVED', 'PENDING', 'DISABLED'];
 const ALLOWED_SETTINGS = ['allowPublicRegister', 'requireAdminApproval'];
 const ALLOWED_ROLES = ['USER', 'ADMIN'];
-const ALLOWED_PERMISSIONS = ['canManageDirs'];
+const ALLOWED_PERMISSIONS = Object.keys(DEFAULT_PERMISSIONS);
 
 // Paramètres
 router.get('/settings', (req, res) => res.json(readData().settings));
@@ -23,7 +23,22 @@ router.post('/settings', (req, res) => {
         }
     }
     saveData(db);
+    logActivity(req, 'SETTINGS', Object.keys(req.body).filter(k => ALLOWED_SETTINGS.includes(k)).join(', '));
     res.json({ message: 'Paramètres mis à jour.' });
+});
+
+// 📝 Journal d'activité (admin uniquement)
+router.get('/activity', (req, res) => {
+    const activity = readData().activity || [];
+    res.json(activity);
+});
+
+router.delete('/activity', (req, res) => {
+    const db = readData();
+    db.activity = [];
+    saveData(db);
+    logActivity(req, 'ACTIVITY_CLEAR', 'Journal effacé');
+    res.json({ message: 'Journal effacé.' });
 });
 
 // Gestion Utilisateurs
@@ -34,7 +49,7 @@ router.get('/users', (req, res) => {
 
 // Créer un utilisateur (directement approuvé, rôle et quota au choix)
 router.post('/users', async (req, res) => {
-    const { username, password, role, quotaMB, canManageDirs } = req.body;
+    const { username, password, role, quotaMB, ...rawPermissions } = req.body;
 
     if (!username || !password) return res.status(400).json({ error: 'Identifiants incomplets.' });
 
@@ -51,7 +66,12 @@ router.post('/users', async (req, res) => {
     if (!Number.isInteger(newQuota) || newQuota <= 0) {
         newQuota = 2048; // 2 Go
     }
-    const newCanManageDirs = typeof canManageDirs === 'boolean' ? canManageDirs : false;
+    const permissions = {};
+    for (const key of ALLOWED_PERMISSIONS) {
+        permissions[key] = typeof rawPermissions[key] === 'boolean'
+            ? rawPermissions[key]
+            : DEFAULT_PERMISSIONS[key];
+    }
 
     const db = readData();
     if (db.users.find(u => u.username.toLowerCase() === cleanUsername.toLowerCase())) {
@@ -66,16 +86,17 @@ router.post('/users', async (req, res) => {
         role: newRole,
         status: 'APPROVED',
         quotaMB: newQuota,
-        canManageDirs: newCanManageDirs
+        ...permissions
     };
 
     db.users.push(newUser);
     saveData(db);
+    logActivity(req, 'USER_CREATE', `${cleanUsername} (${newRole})`);
 
     res.json({ message: 'Utilisateur créé avec succès.' });
 });
 
-// 🔒 Droits de gestion des dossiers (renommer/supprimer) accordés par l'administrateur
+// 🔒 Droits accordés/retirés par l'administrateur (édition, modification, déplacement, dossiers)
 router.put('/users/:id/permissions', (req, res) => {
     const db = readData();
     const user = db.users.find(u => u.id === req.params.id);
@@ -89,6 +110,7 @@ router.put('/users/:id/permissions', (req, res) => {
     }
 
     saveData(db);
+    logActivity(req, 'PERMISSIONS', `${user.username} : ${ALLOWED_PERMISSIONS.map(k => `${k}=${!!user[k]}`).join(', ')}`);
     res.json({ message: 'Droits mis à jour.' });
 });
 
@@ -115,6 +137,7 @@ router.put('/users/:id/status', (req, res) => {
 
     user.status = newStatus;
     saveData(db);
+    logActivity(req, 'USER_STATUS', `${user.username} → ${newStatus}`);
     res.json({ message: 'Statut mis à jour.' });
 });
 
@@ -131,6 +154,7 @@ router.put('/users/:id/password', async (req, res) => {
 
     user.password = await bcrypt.hash(newPassword, 10);
     saveData(db);
+    logActivity(req, 'USER_PASSWORD', user.username);
     res.json({ message: 'Mot de passe réinitialisé avec succès.' });
 });
 
@@ -152,6 +176,7 @@ router.delete('/users/:id', (req, res) => {
 
     db.users = db.users.filter(u => u.id !== req.params.id);
     saveData(db);
+    logActivity(req, 'USER_DELETE', user.username);
     res.json({ message: 'Utilisateur supprimé.' });
 });
 

@@ -11,11 +11,16 @@
 - **Téléversement & Drag & Drop :** Importation de fichiers simples ou multiples par glisser-déposer.
 - **Aperçu multimédia :** Visualisation directe dans le navigateur pour les images, vidéos, fichiers PDF, code et texte brut.
 - **Téléchargement & Suppression :** Récupération et nettoyage des fichiers en un clic.
+- **Renommage & Déplacement :** Actions en un clic ou par glisser-déposer d'un élément sur un dossier.
+- **Tri & filtres :** Tri par nom, taille ou date de modification ; filtre par type (images, documents, médias, code…).
+- **Éditeur en ligne :** Modification directe des fichiers texte (2 Mo maximum).
 - **Recherche instantanée :** Filtrage dynamique des fichiers et dossiers par nom.
 - **Badges colorés :** Identification visuelle par types de fichiers (Images, PDF, Code, Médias, Dossiers).
 
 ### 👥 Authentification & Utilisateurs
 - Connexion / Inscription sécurisée via API REST (JWT).
+- **Timeout d'inactivité :** 4 heures par défaut, configurable via `SESSION_IDLE_MINUTES` au démarrage. Toute activité prolonge la session ; à l'expiration, l'interface se déconnecte automatiquement.
+- Déconnexion automatique de l'interface à l'expiration du token ou si le compte est désactivé, avec message sur l'écran de connexion.
 - Changement de mot de passe sécurisé depuis l'interface utilisateur.
 - Gestion du quota de stockage avec barre de progression en dégradé.
 
@@ -23,7 +28,9 @@
 - **Gestion des accès :** Validation ou refus manuel des nouveaux comptes.
 - **Paramètres système :** Activation/Désactivation des inscriptions publiques.
 - **Gestion des comptes :** Modification des rôles, suspension ou suppression d'utilisateurs.
+- **Droits par utilisateur :** Cases à cocher pour accorder/retirer l'édition du contenu, la modification (renommage/suppression) et le déplacement de fichiers/dossiers. L'administrateur est toujours autorisé ; l'ancien droit « Dossiers » reste compatible.
 - **Suivi du stockage :** Visualisation de l'espace mémoire consommé par chaque utilisateur.
+- **Journal d'activité :** Historique filtrable des connexions et des actions sur les fichiers et les comptes.
 
 ### 🎨 Design & Ergonomie
 - **Thème Sombre / Clair :** Basculement dynamique adapté aux préférences de l'utilisateur.
@@ -81,7 +88,27 @@ npm start
 npm run dev
 ```
 
-Rendez-vous ensuite sur `http://localhost:3000`.
+Rendez-vous ensuite sur `http://localhost:3000` (ou sur le port défini par `PORT` dans `.env`).
+
+### 6. Configuration (`.env`)
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `PORT` | `3000` | Port d'écoute du serveur. |
+| `SESSION_IDLE_MINUTES` | `240` | Timeout d'inactivité en minutes (240 = 4 h). |
+| `JWT_SECRET` | — | Secret de signature des tokens (obligatoire). |
+| `DB_SECRET` | — | Secret de chiffrement de la base `data/users.json`. |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | — | Compte administrateur initial. |
+| `ALLOW_PUBLIC_REGISTER` | `true` | Autorise l'inscription publique. |
+| `REQUIRE_ADMIN_APPROVAL` | `false` | Validation manuelle des nouveaux comptes. |
+
+La durée d'inactivité peut aussi être surchargée au lancement sans modifier le fichier :
+
+```bash
+SESSION_IDLE_MINUTES=60 node src/server.js
+```
+
+Le token est renouvelé automatiquement tant que l'utilisateur est actif (requêtes API et interactions dans l'interface). Passé le délai sans activité, la session expire côté serveur et l'IHM revient à l'écran de connexion.
 
 ---
 
@@ -95,17 +122,26 @@ Rendez-vous ensuite sur `http://localhost:3000`.
 - `GET /api/files/browse?path=` : Lister les fichiers et dossiers du chemin spécifié.
 - `POST /api/files/upload` : Téléverser un ou plusieurs fichiers.
 - `POST /api/files/folder` : Créer un nouveau dossier.
+- `GET /api/files/folders` : Lister les dossiers (sélecteur de destination).
+- `PUT /api/files/move` : Déplacer un fichier ou un dossier (`itemPath`, `targetPath`).
 - `GET /api/files/download?filePath=&preview=` : Télécharger ou prévisualiser un fichier.
+- `GET /api/files/content?filePath=` : Lire un fichier texte pour l'éditeur en ligne.
+- `PUT /api/files/content` : Enregistrer les modifications (`filePath`, `content`).
 - `DELETE /api/files` : Supprimer un fichier ou un dossier.
 
 ### ⚙️ Administration (`/api/admin`)
 - `GET /api/admin/settings` : Récupérer les paramètres système.
 - `POST /api/admin/settings` : Mettre à jour les paramètres système.
 - `GET /api/admin/users` : Lister tous les utilisateurs enregistrés.
+- `POST /api/admin/users` : Créer un compte (avec ses droits : `canManageDirs`, `canEdit`, `canModify`, `canMove`).
+- `PUT /api/admin/users/:id/permissions` : Accorder/retirer un droit (`canManageDirs`, `canEdit`, `canModify`, `canMove`).
 - `PUT /api/admin/users/:id/status` : Approuver ou désactiver un utilisateur.
 - `DELETE /api/admin/users/:id` : Supprimer un utilisateur.
+- `GET /api/admin/activity` : Consulter le journal d'activité.
+- `DELETE /api/admin/activity` : Effacer le journal d'activité.
 
 ### 👤 Utilisateur (`/api/user`)
+- `GET /api/user/me` : Récupérer la session courante (droits et quota à jour).
 - `POST /api/user/change-password` : Modifier son mot de passe.
 
 ---

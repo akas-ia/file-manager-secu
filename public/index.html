@@ -277,18 +277,34 @@
         .file-table tbody td:nth-child(2) { color: var(--text-muted) !important; font-weight: 700; font-size: 11px; }
         .file-table tbody td:last-child { text-align: right; white-space: nowrap; }
         .file-table tbody td:last-child button { padding: 7px 11px !important; border-radius: 10px !important; font-size: 10.5px !important; font-weight: 800 !important; }
+        .file-table tbody td:nth-child(3) { color: var(--text-muted) !important; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+        .sort-th { cursor: pointer; user-select: none; }
+        .sort-th:hover, .sort-th.is-sorted { color: var(--primary) !important; }
+        .sort-ind { display: inline-block; margin-left: 5px; font-size: 10px; opacity: .7; }
+        .file-row.drop-target { background: rgba(54,161,234,.18) !important; box-shadow: inset 0 0 0 2px var(--primary); }
+        .file-row.internal-dragging { opacity: .55; }
+        .editor-textarea { width: 100%; min-height: 52vh; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-muted); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; resize: vertical; outline: none; }
+        .editor-textarea:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 4px rgba(54,161,234,.12) !important; }
+        .activity-badge { display: inline-block; padding: 5px 9px; border-radius: 8px; font-size: 9px; font-weight: 800; letter-spacing: .04em; background: rgba(54,161,234,.12); color: #0b6eaa; }
+        html.dark .activity-badge { color: #84c7f8; }
         .row-btn { border: 1px solid transparent; background: transparent !important; transition: all .16s ease; }
         .row-btn.view { color: #0b6eaa !important; background: rgba(54,161,234,.09) !important; }
         .row-btn.download { color: #0b8f72 !important; background: rgba(38,184,154,.09) !important; }
         .row-btn.rename { color: #0b6eaa !important; background: rgba(54,161,234,.09) !important; }
+        .row-btn.move { color: #2f6f9e !important; background: rgba(54,161,234,.12) !important; }
+        .row-btn.edit { color: #0b8f72 !important; background: rgba(38,184,154,.12) !important; }
         .row-btn.delete { color: #c93c4b !important; background: rgba(249,100,101,.09) !important; }
         .row-btn.view:hover { background: rgba(54,161,234,.18) !important; }
         .row-btn.download:hover { background: rgba(38,184,154,.18) !important; }
         .row-btn.rename:hover { background: rgba(54,161,234,.18) !important; }
+        .row-btn.move:hover { background: rgba(54,161,234,.22) !important; }
+        .row-btn.edit:hover { background: rgba(38,184,154,.22) !important; }
         .row-btn.delete:hover { background: rgba(249,100,101,.18) !important; }
         html.dark .row-btn.view { color: #84c7f8 !important; }
         html.dark .row-btn.download { color: #5fd8bd !important; }
         html.dark .row-btn.rename { color: #b9eaff !important; }
+        html.dark .row-btn.move { color: #b9eaff !important; }
+        html.dark .row-btn.edit { color: #5fd8bd !important; }
         html.dark .row-btn.delete { color: #ffa8a8 !important; }
         .row-btn.approve { color: #0b8f72 !important; background: rgba(38,184,154,.10) !important; }
         .row-btn.disable { color: #a96a12 !important; background: rgba(240,166,60,.10) !important; }
@@ -333,7 +349,10 @@
         .admin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
         .admin-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .toggle-row { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; }
+        .perm-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+        .perm-label input { width: 15px; height: 15px; cursor: pointer; }
         .toggles { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+        .user-table { width: 100%; border-collapse: collapse; }
         .user-table thead th { padding: 13px 18px; text-align: left; font-size: 9.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); background: var(--surface-muted); border-bottom: 1px solid var(--border); }
         .file-table thead th:last-child, .user-table thead th:last-child { text-align: right; }
         .user-table tbody td { padding: 12px 18px !important; border-bottom: 1px solid var(--border); font-size: 11.5px; vertical-align: middle; }
@@ -360,6 +379,12 @@
         .modal-warn { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(249,100,101,.08); border: 1px solid rgba(249,100,101,.2); color: #c93c4b; font-size: 11px; font-weight: 800; }
         .modal-check { display: flex; align-items: flex-start; gap: 10px; font-size: 11px; font-weight: 700; color: var(--text); cursor: pointer; }
         .modal-hint { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+        .move-folder-list { max-height: 210px; overflow: auto; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-muted); display: grid; gap: 3px; }
+        .move-folder-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text); font-size: 11.5px; font-weight: 700; text-align: left; cursor: pointer; transition: all .14s ease; }
+        .move-folder-item:hover { background: rgba(54,161,234,.10) !important; }
+        .move-folder-item.is-selected { background: rgba(54,161,234,.16) !important; border-color: rgba(54,161,234,.35) !important; color: var(--primary); }
+        .move-folder-item i { color: var(--primary); flex-shrink: 0; }
+        .move-folder-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .toast-wrap { position: fixed; top: 20px; right: 20px; z-index: 120; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
         .toast {
             display: flex; align-items: center; gap: 10px; min-width: 250px; max-width: 380px;
@@ -486,6 +511,11 @@
                         <span>Administration</span>
                         <i data-lucide="chevron-right" class="nav-arrow w-3.5 h-3.5"></i>
                     </button>
+                    <button onclick="showTab('activity')" id="navActivity" class="nav-item hidden" title="Journal d'activité">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        <span>Activité</span>
+                        <i data-lucide="chevron-right" class="nav-arrow w-3.5 h-3.5"></i>
+                    </button>
                 </nav>
             </div>
 
@@ -568,6 +598,18 @@
                                 <input type="text" id="folderInput" class="field" placeholder="Nom du dossier..." onkeydown="if(event.key==='Enter') createFolder()">
                             </div>
                             <button onclick="createFolder()" class="btn btn-soft"><i data-lucide="plus" class="w-4 h-4"></i> Créer</button>
+                            <div class="input-wrap compact" title="Filtrer par type">
+                                <i data-lucide="filter" class="w-4 h-4"></i>
+                                <select id="typeFilter" class="field" onchange="renderFileList(allItems)">
+                                    <option value="all">Tous les types</option>
+                                    <option value="files">Fichiers</option>
+                                    <option value="folders">Dossiers</option>
+                                    <option value="images">Images</option>
+                                    <option value="documents">Documents</option>
+                                    <option value="media">Vidéos / audio</option>
+                                    <option value="code">Code / texte</option>
+                                </select>
+                            </div>
                         </div>
                         <label class="btn btn-primary upload-btn">
                             <i data-lucide="upload-cloud" class="w-4 h-4"></i> Téléverser des fichiers
@@ -579,8 +621,9 @@
                         <table class="file-table">
                             <thead>
                                 <tr>
-                                    <th>Nom</th>
-                                    <th>Taille</th>
+                                    <th class="sort-th" onclick="setSort('name')">Nom <span id="sortName" class="sort-ind"></span></th>
+                                    <th class="sort-th" onclick="setSort('size')">Taille <span id="sortSize" class="sort-ind"></span></th>
+                                    <th class="sort-th" onclick="setSort('modified')">Modifié <span id="sortModified" class="sort-ind"></span></th>
                                     <th class="text-right">Actions</th>
                                 </tr>
                             </thead>
@@ -635,10 +678,13 @@
                             </select>
                             <div style="display:flex; gap:8px; align-items:stretch;">
                                 <input type="number" id="newUserQuota" class="field" placeholder="Quota (Mo)" value="2048" min="1" style="width:96px;" title="2048 Mo = 2 Go">
-                                <label class="btn btn-soft" style="padding:10px 12px; gap:6px;" title="Autoriser à renommer/supprimer des dossiers">
-                                    <input type="checkbox" id="newUserDirRights" class="w-3.5 h-3.5"> Dossiers
-                                </label>
                                 <button onclick="createUser()" class="btn btn-primary" style="padding:10px 14px;">Créer</button>
+                            </div>
+                            <div style="grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px 18px; padding-top:2px;">
+                                <label class="perm-label" title="Renommer / déplacer / supprimer des dossiers"><input type="checkbox" id="newUserDirRights"> Dossiers</label>
+                                <label class="perm-label" title="Modifier le contenu des fichiers texte en ligne"><input type="checkbox" id="newUserEditRights" checked> Édition</label>
+                                <label class="perm-label" title="Renommer et supprimer des fichiers ou dossiers"><input type="checkbox" id="newUserModifyRights" checked> Modification</label>
+                                <label class="perm-label" title="Déplacer des fichiers ou dossiers"><input type="checkbox" id="newUserMoveRights" checked> Déplacement</label>
                             </div>
                         </div>
                     </div>
@@ -655,13 +701,59 @@
                                         <th>Rôle</th>
                                         <th>Statut</th>
                                         <th>Stockage</th>
-                                        <th>Dossiers</th>
+                                        <th title="Renommer / déplacer / supprimer des dossiers">Dossiers</th>
+                                        <th title="Modifier le contenu des fichiers texte">Édition</th>
+                                        <th title="Renommer et supprimer des fichiers ou dossiers">Modification</th>
+                                        <th title="Déplacer des fichiers ou dossiers">Déplacement</th>
                                         <th class="text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="userList"></tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB ACTIVITÉ (ADMIN) -->
+            <section id="tabActivitySection" class="hidden">
+                <header class="page-header">
+                    <div>
+                        <span class="eyebrow">Console d'administration</span>
+                        <h1>Journal <span class="accent">d'activité</span></h1>
+                        <p>Historique des actions effectuées sur les fichiers et les comptes.</p>
+                    </div>
+                    <button onclick="clearActivity()" class="btn btn-soft"><i data-lucide="eraser" class="w-4 h-4"></i> Effacer le journal</button>
+                </header>
+
+                <div class="app-card" style="margin-top:24px; overflow:hidden;">
+                    <div class="workspace-toolbar">
+                        <div class="toolbar-left">
+                            <div class="input-wrap compact" title="Filtrer le journal">
+                                <i data-lucide="filter" class="w-4 h-4"></i>
+                                <select id="activityFilter" class="field" onchange="renderActivity()">
+                                    <option value="all">Toutes les actions</option>
+                                    <option value="auth">Connexions / comptes</option>
+                                    <option value="files">Téléversements / éditions</option>
+                                    <option value="move">Déplacements / renommages</option>
+                                    <option value="delete">Suppressions</option>
+                                </select>
+                            </div>
+                            <span id="activityCount" class="modal-hint"></span>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="user-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Utilisateur</th>
+                                    <th>Action</th>
+                                    <th>Détails</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activityList"></tbody>
+                        </table>
                     </div>
                 </div>
             </section>
@@ -691,6 +783,26 @@
             <div class="modal-foot">
                 <button onclick="closeActionModal()" class="btn btn-soft">Annuler</button>
                 <button id="actionModalConfirm" onclick="actionModalConfirm()" class="btn btn-primary">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ÉDITEUR DE TEXTE -->
+    <div id="editorModal" class="modal-backdrop hidden fixed inset-0 z-[70] flex items-center justify-center p-4"
+        onclick="if(event.target===this)closeEditor()">
+        <div class="modal-card relative max-w-3xl w-full max-h-[90vh] flex flex-col">
+            <div class="modal-head">
+                <h3 id="editorTitle" class="truncate" style="padding-right:16px;">Édition</h3>
+                <button onclick="closeEditor()" class="icon-btn" style="width:32px;height:32px;border-radius:9px;" title="Fermer"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="modal-body" style="display:grid; gap:12px;">
+                <div class="modal-text">Modifiez le contenu puis enregistrez. Seuls les fichiers texte sont éditables.</div>
+                <textarea id="editorContent" class="editor-textarea" spellcheck="false" oninput="updateEditorMeta()" placeholder="Contenu du fichier..."></textarea>
+                <div id="editorMeta" class="modal-hint"></div>
+            </div>
+            <div class="modal-foot">
+                <button onclick="closeEditor()" class="btn btn-soft">Annuler</button>
+                <button onclick="saveEditor()" class="btn btn-primary"><i data-lucide="save" class="w-4 h-4"></i> Enregistrer</button>
             </div>
         </div>
     </div>
@@ -728,10 +840,138 @@
         let allItems = [];
         let token = null;
         let user = {};
+        let sortKey = 'name';
+        let sortDir = 'asc';
+        let editorPath = null;
+        let allActivity = [];
+
+        // ⏳ Fin de session : quand le JWT expire (ou le compte est désactivé), on ferme aussi l'IHM.
+        let sessionEnding = false;
+        let sessionTimer = null;
+        let lastActivityPing = 0;
+        let activityWatchInstalled = false;
+
+        function tokenExpiry(tokenValue) {
+            try {
+                const payload = tokenValue.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+                const decoded = JSON.parse(atob(payload));
+                return Number(decoded.exp) * 1000 || null;
+            } catch (err) { return null; }
+        }
+
+        function endSession(reason) {
+            if (sessionEnding) return;
+            sessionEnding = true;
+            if (sessionTimer) { clearInterval(sessionTimer); sessionTimer = null; }
+            const message = reason || 'Votre session a expiré. Connectez-vous à nouveau.';
+            try { sessionStorage.setItem('fm_session_notice', message); } catch (err) { }
+            token = null;
+            user = {};
+            storage.clear();
+            location.reload();
+        }
+
+        function checkSession() {
+            if (!token || sessionEnding) return;
+            const exp = tokenExpiry(token);
+            // 10 s de marge pour éviter une requête envoyée juste avant l'expiration.
+            if (exp && Date.now() >= exp - 10000) {
+                endSession('Votre session a expiré. Connectez-vous à nouveau.');
+            }
+        }
+
+        function startSessionWatch() {
+            if (sessionTimer) clearInterval(sessionTimer);
+            sessionTimer = null;
+            if (!token) return;
+            checkSession();
+            sessionTimer = setInterval(checkSession, 30000);
+        }
+
+        function showSessionNotice() {
+            let notice = null;
+            try {
+                notice = sessionStorage.getItem('fm_session_notice');
+                if (notice) sessionStorage.removeItem('fm_session_notice');
+            } catch (err) { }
+            if (!notice) return;
+            const box = document.getElementById('authAlert');
+            if (box) {
+                box.textContent = notice;
+                box.classList.remove('hidden');
+            }
+        }
+
+        // ⏱️ Le serveur renouvelle le JWT sur activité : on récupère le nouveau token
+        // depuis l'en-tête de réponse pour prolonger la session de l'IHM.
+        function applySessionToken(res) {
+            if (!token || sessionEnding || !res.headers || !res.headers.get) return;
+            const fresh = res.headers.get('X-Session-Token');
+            if (!fresh || fresh === token) return;
+            // En cas de requêtes concurrentes, on ne revient jamais à un token moins durable.
+            if ((tokenExpiry(fresh) || 0) < (tokenExpiry(token) || 0)) return;
+            token = fresh;
+            storage.setItem('token', fresh);
+        }
+
+        // Toute action utilisateur compte comme une activité (au plus une requête par minute).
+        async function noteActivity() {
+            if (!token || sessionEnding || document.hidden) return;
+            const now = Date.now();
+            if (now - lastActivityPing < 60000) return;
+            lastActivityPing = now;
+            try {
+                await fetch('/api/user/me', {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+            } catch (err) {
+                lastActivityPing = 0;
+            }
+        }
+
+        function installActivityWatch() {
+            if (activityWatchInstalled) return;
+            activityWatchInstalled = true;
+            ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(type => {
+                document.addEventListener(type, noteActivity, { passive: true });
+            });
+        }
+
+        // 🛡️ Toute réponse 401 sur l'API signifie que la session n'est plus valable :
+        // on déconnecte l'interface au lieu de laisser un écran fantôme.
+        function installFetchGuard() {
+            const nativeFetch = window.fetch.bind(window);
+            window.fetch = async function (input, init) {
+                const res = await nativeFetch(input, init);
+                applySessionToken(res);
+                const url = typeof input === 'string' ? input : (input && input.url) || '';
+                if (res.status === 401 && url.includes('/api/') && token && !sessionEnding) {
+                    let message = 'Votre session est terminée. Connectez-vous à nouveau.';
+                    try {
+                        const body = await res.clone().json();
+                        if (body.code === 'SESSION_EXPIRED') message = 'Votre session a expiré. Connectez-vous à nouveau.';
+                        else if (body.code === 'SESSION_REVOKED') message = 'Votre compte a été désactivé. Connectez-vous à nouveau.';
+                        else if (body.code === 'NO_TOKEN') message = 'Votre session est terminée. Connectez-vous à nouveau.';
+                        else if (body.error) message = body.error;
+                    } catch (err) { }
+                    endSession(message);
+                }
+                return res;
+            };
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) { checkSession(); noteActivity(); }
+            });
+        }
+
+        // ✏️ Même liste que le serveur : seuls ces formats sont éditables en ligne
+        const EDITABLE_EXT = new Set(['txt', 'md', 'markdown', 'csv', 'json', 'js', 'jsx', 'ts', 'tsx',
+            'html', 'htm', 'css', 'scss', 'xml', 'yaml', 'yml', 'ini', 'log', 'py', 'java',
+            'c', 'cpp', 'sh', 'sql', 'vue', 'php', 'rb', 'go', 'rs']);
 
         // 🔄 Auto-réparation du cache : si la page en cache est périmée (ancienne version du JS),
         // on vide le stockage et on recharge pour éviter les erreurs de session sur Edge/Chrome
-        const APP_VERSION = 'v2026-11-29-g';
+        const APP_VERSION = 'v2026-11-30-a';
         if (storage.getItem('app_version') && storage.getItem('app_version') !== APP_VERSION) {
             storage.clear();
             storage.setItem('app_version', APP_VERSION);
@@ -801,6 +1041,23 @@
             updateThemeIcons(isDark);
         }
 
+        // 🔄 Droits et quota relus en base au chargement (les modifications admin prennent effet immédiatement)
+        async function refreshSession() {
+            if (!token || sessionEnding) return;
+            try {
+                const res = await fetch('/api/user/me', {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+                if (res.ok) {
+                    user = await res.json();
+                    storage.setItem('user', JSON.stringify(user));
+                }
+            } catch (e) {
+                // On conserve la session locale si le serveur est momentanément indisponible.
+            }
+        }
+
         function enterApp(u) {
             document.getElementById('authScreen').classList.add('hidden');
             document.getElementById('appScreen').classList.remove('hidden');
@@ -810,15 +1067,29 @@
             const greeting = document.getElementById('greetingName');
             if (greeting) greeting.innerText = u.username || 'collaborateur';
 
-            if (u.role === 'ADMIN') document.getElementById('navAdmin').classList.remove('hidden');
+            if (u.role === 'ADMIN') {
+                document.getElementById('navAdmin').classList.remove('hidden');
+                document.getElementById('navActivity').classList.remove('hidden');
+            }
             loadFiles();
             lucide.createIcons();
         }
 
         function init() {
             initTheme();
+            updateSortIndicators();
+            showSessionNotice();
+            installFetchGuard();
+            installActivityWatch();
             lucide.createIcons();
-            if (token) enterApp(user);
+            if (token) {
+                startSessionWatch();
+                if (!sessionEnding) {
+                    refreshSession().finally(() => {
+                        if (!sessionEnding) enterApp(user);
+                    });
+                }
+            }
         }
 
         function toggleAuthMode() {
@@ -850,6 +1121,8 @@
                     user = data.user;
                     storage.setItem('token', data.token);
                     storage.setItem('user', JSON.stringify(data.user));
+                    sessionEnding = false;
+                    startSessionWatch();
                     enterApp(user);
                 }
             } else {
@@ -858,7 +1131,14 @@
             }
         }
 
-        function logout() { storage.clear(); location.reload(); }
+        function logout() {
+            if (sessionTimer) { clearInterval(sessionTimer); sessionTimer = null; }
+            sessionEnding = false;
+            token = null;
+            user = {};
+            storage.clear();
+            location.reload();
+        }
 
         // 🔄 Actualiser la liste des fichiers (garde la position courante)
         async function refreshFiles() {
@@ -882,6 +1162,7 @@
             allItems = (data.items || []).map(item => ({
                 name: item.name,
                 size: item.size,
+                modified: item.modified,
                 isDirectory: item.isDirectory,
                 path: path ? `${path}/${item.name}` : item.name,
                 level: 0,
@@ -948,6 +1229,7 @@
                         item.children = (data.items || []).map(child => ({
                             name: child.name,
                             size: child.size,
+                            modified: child.modified,
                             isDirectory: child.isDirectory,
                             path: `${item.path}/${child.name}`,
                             level: item.level + 1,
@@ -1010,17 +1292,79 @@
             return badge('file', 'file');
         }
 
+        // 🔀 Tri : dossiers d'abord, puis clé choisie (nom / taille / date)
+        function setSort(key) {
+            if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+            else { sortKey = key; sortDir = (key === 'name') ? 'asc' : 'desc'; }
+            updateSortIndicators();
+            renderFileList(allItems);
+        }
+
+        function updateSortIndicators() {
+            ['name', 'size', 'modified'].forEach(key => {
+                const el = document.getElementById('sort' + key.charAt(0).toUpperCase() + key.slice(1));
+                if (!el) return;
+                el.textContent = sortKey === key ? (sortDir === 'asc' ? '↑' : '↓') : '';
+                el.parentElement.classList.toggle('is-sorted', sortKey === key);
+            });
+        }
+
+        function sortItems(list) {
+            const sorted = [...list].sort((a, b) => {
+                if (!!a.isDirectory !== !!b.isDirectory) return a.isDirectory ? -1 : 1;
+                let result = 0;
+                if (sortKey === 'size') result = (Number(a.size) || 0) - (Number(b.size) || 0);
+                else if (sortKey === 'modified') result = (Number(a.modified) || 0) - (Number(b.modified) || 0);
+                else result = String(a.name).localeCompare(String(b.name), 'fr', { numeric: true, sensitivity: 'base' });
+                return result === 0 ? 0 : (sortDir === 'asc' ? result : -result);
+            });
+            return sorted.map(item => (item.isDirectory && item.children) ? { ...item, children: sortItems(item.children) } : item);
+        }
+
+        function matchesTypeFilter(item) {
+            const filter = document.getElementById('typeFilter')?.value || 'all';
+            if (filter === 'all') return true;
+            if (item.isDirectory) return filter === 'folders';
+            if (filter === 'files') return true;
+            if (filter === 'folders') return false;
+            const ext = item.name.split('.').pop().toLowerCase();
+            if (filter === 'images') return ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(ext);
+            if (filter === 'documents') return ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv'].includes(ext);
+            if (filter === 'media') return ['mp3', 'wav', 'mp4', 'mkv', 'mov', 'avi', 'webm'].includes(ext);
+            if (filter === 'code') return EDITABLE_EXT.has(ext);
+            return false;
+        }
+
+        function formatDate(value) {
+            if (!value) return '—';
+            try {
+                // Les dates de fichiers sont des timestamps, celles du journal des chaînes ISO.
+                const isTimestamp = typeof value === 'number' || /^\d+$/.test(String(value));
+                const date = isTimestamp ? new Date(Number(value)) : new Date(value);
+                if (isNaN(date.getTime())) return '—';
+                return date.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+            } catch (err) { return '—'; }
+        }
+
         // Rendu de la liste
         function renderFileList(items) {
             const tbody = document.getElementById('fileList');
             tbody.innerHTML = '';
 
+            // 🔒 Droits relus depuis la session ; l'admin est toujours autorisé.
+            const isAdmin = user.role === 'ADMIN';
+            const canEdit = isAdmin || user.canEdit !== false;
+            const canModify = isAdmin || user.canModify !== false;
+            const canMove = isAdmin || user.canMove !== false;
+            const canDirs = isAdmin || !!user.canManageDirs;
+
             const rowsHtml = [];
             
             function buildRows(itemList) {
-                itemList.forEach(item => {
+                sortItems(itemList).filter(matchesTypeFilter).forEach(item => {
+                    const ext = item.name.split('.').pop().toLowerCase();
                     const sizeText = item.isDirectory ? '-' : (item.size > 1024 * 1024 ? (item.size / (1024 * 1024)).toFixed(1) + ' MB' : (item.size / 1024).toFixed(1) + ' KB');
-                    
+
                     let toggleIcon = '';
                     if (item.isDirectory) {
                         const iconName = item.isExpanded ? 'chevron-down' : 'chevron-right';
@@ -1031,9 +1375,19 @@
 
                     const isSelected = currentPath === item.path;
                     const rowClass = isSelected ? 'is-selected' : '';
+                    // L'ancien droit « Dossiers » reste compatible pour les dossiers.
+                    const mayModify = item.isDirectory ? (canModify || canDirs) : canModify;
+                    const mayMove = item.isDirectory ? (canMove || canDirs) : canMove;
+                    const dragAttrs = mayMove
+                        ? `draggable="true" ondragstart="onItemDragStart(event, ${jsStr(item.path)}, ${item.isDirectory})" ondragend="onItemDragEnd(event)"`
+                        : '';
+                    const dropAttrs = item.isDirectory
+                        ? `ondragover="onFolderDragOver(event)" ondragleave="onFolderDragLeave(event)" ondrop="onFolderDrop(event, ${jsStr(item.path)})"`
+                        : '';
+                    const editable = !item.isDirectory && canEdit && EDITABLE_EXT.has(ext);
 
                     rowsHtml.push(`
-        <tr class="file-row ${rowClass} transition cursor-pointer" data-filename="${esc(item.name)}" data-isdir="${item.isDirectory}" onclick="handleRowClick(${jsStr(item.path)}, ${item.isDirectory})">
+        <tr class="file-row ${rowClass} transition cursor-pointer" data-filename="${esc(item.name)}" data-isdir="${item.isDirectory}" ${dragAttrs} ${dropAttrs} onclick="handleRowClick(${jsStr(item.path)}, ${item.isDirectory})">
           <td class="p-3.5 font-bold text-slate-900 dark:text-white">
             <div class="flex items-center gap-3" style="padding-left: ${item.level * 24}px">
               ${toggleIcon}
@@ -1044,11 +1398,14 @@
             </div>
           </td>
           <td class="p-3.5 text-slate-600 dark:text-slate-400 font-mono text-xs font-bold">${sizeText}</td>
+          <td class="p-3.5 text-slate-500 dark:text-slate-400 font-semibold">${formatDate(item.modified)}</td>
           <td class="p-3.5 text-right space-x-1.5" onclick="event.stopPropagation()">
             ${!item.isDirectory ? `<button onclick="previewFile(${jsStr(item.path)}, ${jsStr(item.name)})" class="row-btn view">Aperçu</button>` : ''}
             ${!item.isDirectory ? `<button onclick="downloadFile(${jsStr(item.path)})" class="row-btn download">Télécharger</button>` : ''}
-            ${(!item.isDirectory || user.role === 'ADMIN' || user.canManageDirs) ? `<button onclick="renameItem(${jsStr(item.path)}, ${item.isDirectory})" class="row-btn rename">Renommer</button>` : ''}
-            ${(!item.isDirectory || user.role === 'ADMIN' || user.canManageDirs) ? `<button onclick="deleteItem(${jsStr(item.path)}, ${item.isDirectory})" class="row-btn delete">Supprimer</button>` : ''}
+            ${editable ? `<button onclick="editFile(${jsStr(item.path)})" class="row-btn edit">Éditer</button>` : ''}
+            ${mayModify ? `<button onclick="renameItem(${jsStr(item.path)}, ${item.isDirectory})" class="row-btn rename">Renommer</button>` : ''}
+            ${mayMove ? `<button onclick="moveItem(${jsStr(item.path)}, ${item.isDirectory})" class="row-btn move">Déplacer</button>` : ''}
+            ${mayModify ? `<button onclick="deleteItem(${jsStr(item.path)}, ${item.isDirectory})" class="row-btn delete">Supprimer</button>` : ''}
           </td>
         </tr>`);
 
@@ -1061,7 +1418,8 @@
             buildRows(items);
 
             if (rowsHtml.length === 0) {
-                tbody.innerHTML = `<tr class="empty-row"><td colspan="3">Aucun fichier dans ce dossier.<br><span style="font-weight:500;opacity:.75">Créez un dossier ou téléversez vos premiers fichiers pour commencer.</span></td></tr>`;
+                const filtered = document.getElementById('typeFilter').value !== 'all';
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="4">${filtered ? 'Aucun élément ne correspond à ce filtre.' : 'Aucun fichier dans ce dossier.'}<br><span style="font-weight:500;opacity:.75">${filtered ? 'Choisissez un autre type dans le filtre.' : 'Créez un dossier ou téléversez vos premiers fichiers pour commencer.'}</span></td></tr>`;
             } else {
                 tbody.innerHTML = rowsHtml.join('');
             }
@@ -1108,6 +1466,7 @@
             allItems = (data.items || []).map(item => ({
                 name: item.path,
                 size: item.size,
+                modified: item.modified,
                 isDirectory: item.isDirectory,
                 path: item.path,
                 level: 0,
@@ -1189,19 +1548,25 @@
         }
 
         // Renommer un élément
-        // ---- MODAL D'ACTION : renommer / supprimer avec confirmation claire ----
+        // ---- MODAL D'ACTION : renommer / déplacer / supprimer avec confirmation claire ----
         let actionModalState = null;
+        let moveTargetPath = null;
 
         function renameItem(itemPath, isDir) {
             openActionModal({ type: 'rename', itemPath, isDir: !!isDir, oldName: itemPath.split('/').pop() });
+        }
+
+        function moveItem(itemPath, isDir) {
+            openActionModal({ type: 'move', itemPath, isDir: !!isDir, oldName: itemPath.split('/').pop() });
         }
 
         function deleteItem(itemPath, isDir) {
             openActionModal({ type: 'delete', itemPath, isDir: !!isDir, oldName: itemPath.split('/').pop() });
         }
 
-        function openActionModal(state) {
+        async function openActionModal(state) {
             actionModalState = state;
+            moveTargetPath = null;
             const confirmBtn = document.getElementById('actionModalConfirm');
             const body = document.getElementById('actionModalBody');
             const kind = state.isDir ? 'dossier' : 'fichier';
@@ -1230,6 +1595,17 @@
                         <span>Je comprends et je confirme la suppression définitive.</span>
                     </label>`;
                 confirmBtn.disabled = true;
+            } else if (state.type === 'move') {
+                document.getElementById('actionModalTitle').textContent = 'Déplacer';
+                confirmBtn.textContent = 'Déplacer';
+                confirmBtn.classList.add('btn-primary');
+                confirmBtn.disabled = true;
+
+                body.innerHTML = `
+                    <div class="modal-text">Choisissez le dossier de destination pour le <b>${kind}</b> « ${esc(name)} ».</div>
+                    <input id="actionMoveSearch" type="text" class="field" placeholder="Filtrer les dossiers..." oninput="filterMoveFolders()" autocomplete="off">
+                    <div id="moveFolderList" class="move-folder-list"><div class="modal-hint">Chargement des dossiers...</div></div>
+                    <div class="modal-hint">La racine est disponible en premier choix.</div>`;
             } else {
                 document.getElementById('actionModalTitle').textContent = 'Renommer';
                 confirmBtn.textContent = 'Renommer';
@@ -1245,6 +1621,7 @@
             lucide.createIcons();
             const input = document.getElementById('actionRenameInput');
             if (input) { input.focus(); input.select(); }
+            if (state.type === 'move') await loadMoveFolders(state);
         }
 
         function toggleActionConfirm() {
@@ -1261,15 +1638,32 @@
         async function actionModalConfirm() {
             if (!actionModalState) return;
             const state = actionModalState;
-            closeActionModal();
 
-            if (state.type === 'rename') {
-                const newName = (document.getElementById('actionRenameInput').value || '').trim();
-                if (!newName || newName === state.oldName) return;
-                await doRename(state.itemPath, newName);
-            } else {
-                await doDelete(state.itemPath);
+            if (state.type === 'move') {
+                if (moveTargetPath === null) {
+                    notify('Sélectionnez un dossier de destination.', 'error');
+                    return;
+                }
+                const sourceParent = state.itemPath.includes('/')
+                    ? state.itemPath.slice(0, state.itemPath.lastIndexOf('/'))
+                    : '';
+                if (moveTargetPath === sourceParent) {
+                    notify('L’élément est déjà dans ce dossier.', 'info');
+                    return;
+                }
+                closeActionModal();
+                await doMove(state.itemPath, moveTargetPath);
+                return;
             }
+
+            let newName = null;
+            if (state.type === 'rename') {
+                newName = (document.getElementById('actionRenameInput').value || '').trim();
+                if (!newName || newName === state.oldName) { closeActionModal(); return; }
+            }
+            closeActionModal();
+            if (state.type === 'rename') await doRename(state.itemPath, newName);
+            else await doDelete(state.itemPath);
         }
 
         async function doRename(itemPath, newName) {
@@ -1296,6 +1690,177 @@
                     await toggleFolder(parentPath);
                 }
             }
+        }
+
+        // Charger les dossiers disponibles comme destination du déplacement
+        async function loadMoveFolders(state) {
+            const list = document.getElementById('moveFolderList');
+            if (!list) return;
+            try {
+                const res = await fetch('/api/files/folders', {
+                    headers: { 'Authorization': `Bearer ${storage.getItem('token')}` }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (actionModalState !== state) return; // modale déjà fermée
+                if (!res.ok) throw new Error(data.error || 'Erreur de chargement.');
+
+                const sourceParent = state.itemPath.includes('/')
+                    ? state.itemPath.slice(0, state.itemPath.lastIndexOf('/'))
+                    : '';
+                const folders = [{ path: '', name: 'Racine', level: 0 }, ...(data.items || [])]
+                    // Un dossier ne peut pas être déplacé dans lui-même ni dans un descendant
+                    .filter(f => !(state.isDir && (f.path === state.itemPath || f.path.startsWith(state.itemPath + '/'))));
+
+                list.innerHTML = folders.map(f => `
+                    <button type="button" class="move-folder-item" data-path="${esc(f.path)}"
+                        style="padding-left:${12 + f.level * 16}px" onclick="selectMoveFolder(this)">
+                        <i data-lucide="${f.path === sourceParent ? 'folder-check' : 'folder'}" class="w-3.5 h-3.5"></i>
+                        <span>${esc(f.name)}${f.path === sourceParent ? ' (dossier actuel)' : ''}</span>
+                    </button>`).join('');
+                lucide.createIcons();
+            } catch (err) {
+                if (actionModalState === state) {
+                    list.innerHTML = `<div class="modal-hint">Impossible de charger les dossiers : ${esc(err.message || 'erreur réseau')}</div>`;
+                }
+            }
+        }
+
+        function selectMoveFolder(el) {
+            document.querySelectorAll('#moveFolderList .move-folder-item').forEach(x => x.classList.remove('is-selected'));
+            el.classList.add('is-selected');
+            moveTargetPath = el.dataset.path;
+            document.getElementById('actionModalConfirm').disabled = false;
+            filterMoveFolders();
+        }
+
+        function filterMoveFolders() {
+            const input = document.getElementById('actionMoveSearch');
+            const list = document.getElementById('moveFolderList');
+            if (!input || !list) return;
+            const q = input.value.toLowerCase().trim();
+            list.querySelectorAll('.move-folder-item').forEach(el => {
+                const text = `${el.dataset.path} ${el.textContent}`.toLowerCase();
+                el.style.display = (!q || text.includes(q)) ? '' : 'none';
+            });
+        }
+
+        // Déplacer un élément vers le dossier choisi
+        async function doMove(itemPath, targetPath) {
+            const res = await fetch('/api/files/move', {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${storage.getItem('token')}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ itemPath, targetPath })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                notify(data.error || 'Erreur lors du déplacement.', 'error');
+                return;
+            }
+            notify(data.message || 'Élément déplacé.', 'ok');
+
+            const search = document.getElementById('searchInput').value.trim();
+            if (search) { await filterFiles(); return; }
+            // Si le dossier courant faisait partie de l'élément déplacé, on revient à la racine
+            if (currentPath === itemPath || currentPath.startsWith(itemPath + '/')) {
+                await loadFiles('');
+            } else {
+                await loadFiles(currentPath);
+            }
+        }
+
+        // ↗️ Glisser un élément sur un dossier pour le déplacer
+        function onItemDragStart(event, itemPath, isDir) {
+            event.stopPropagation();
+            event.dataTransfer.setData('application/x-filemnager-item', JSON.stringify({ path: itemPath, isDir: !!isDir }));
+            event.dataTransfer.setData('text/plain', itemPath);
+            event.dataTransfer.effectAllowed = 'move';
+            event.currentTarget.classList.add('internal-dragging');
+        }
+
+        function onItemDragEnd(event) {
+            if (event.currentTarget) event.currentTarget.classList.remove('internal-dragging');
+            document.querySelectorAll('#fileList .drop-target').forEach(el => el.classList.remove('drop-target'));
+        }
+
+        function isInternalDrag(event) {
+            return Array.from(event.dataTransfer?.types || []).includes('application/x-filemnager-item');
+        }
+
+        function onFolderDragOver(event) {
+            if (!isInternalDrag(event)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.dataTransfer.dropEffect = 'move';
+            event.currentTarget.classList.add('drop-target');
+        }
+
+        function onFolderDragLeave(event) {
+            event.currentTarget.classList.remove('drop-target');
+        }
+
+        async function onFolderDrop(event, targetPath) {
+            if (!isInternalDrag(event)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.classList.remove('drop-target');
+            let data;
+            try { data = JSON.parse(event.dataTransfer.getData('application/x-filemnager-item')); } catch (err) { return; }
+            if (!data || !data.path) return;
+
+            const sourceParent = data.path.includes('/') ? data.path.slice(0, data.path.lastIndexOf('/')) : '';
+            if (data.path === targetPath || targetPath === sourceParent) {
+                notify('L’élément est déjà dans ce dossier.', 'info');
+                return;
+            }
+            if (data.isDir && (targetPath === data.path || targetPath.startsWith(data.path + '/'))) {
+                notify('Impossible de déplacer un dossier dans lui-même.', 'error');
+                return;
+            }
+            await doMove(data.path, targetPath);
+        }
+
+        // ✏️ Éditeur de texte en ligne
+        async function editFile(filePath) {
+            const res = await fetch(`/api/files/content?filePath=${encodeURIComponent(filePath)}`, {
+                headers: { 'Authorization': `Bearer ${storage.getItem('token')}` }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { notify(data.error || 'Impossible d’ouvrir le fichier.', 'error'); return; }
+
+            editorPath = filePath;
+            document.getElementById('editorTitle').textContent = data.name || filePath.split('/').pop();
+            document.getElementById('editorContent').value = data.content || '';
+            updateEditorMeta();
+            document.getElementById('editorModal').classList.remove('hidden');
+            document.getElementById('editorContent').focus();
+        }
+
+        function updateEditorMeta() {
+            const area = document.getElementById('editorContent');
+            const size = new Blob([area.value]).size;
+            document.getElementById('editorMeta').textContent = `${area.value.length} caractères · ${(size / 1024).toFixed(1)} Ko · 2 Mo maximum`;
+        }
+
+        function closeEditor() {
+            document.getElementById('editorModal').classList.add('hidden');
+            editorPath = null;
+        }
+
+        async function saveEditor() {
+            if (!editorPath) return;
+            const res = await fetch('/api/files/content', {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${storage.getItem('token')}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filePath: editorPath, content: document.getElementById('editorContent').value })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { notify(data.error || 'Erreur lors de l’enregistrement.', 'error'); return; }
+
+            closeEditor();
+            notify(data.message || 'Fichier enregistré.', 'ok');
+            const search = document.getElementById('searchInput').value.trim();
+            if (search) await filterFiles();
+            else await loadFiles(currentPath);
         }
 
         // Supprimer un élément
@@ -1367,9 +1932,69 @@
         function showTab(tab) {
             document.getElementById('tabFilesSection').classList.toggle('hidden', tab !== 'files');
             document.getElementById('tabAdminSection').classList.toggle('hidden', tab !== 'admin');
+            document.getElementById('tabActivitySection').classList.toggle('hidden', tab !== 'activity');
             document.getElementById('navFiles').classList.toggle('is-active', tab === 'files');
             document.getElementById('navAdmin').classList.toggle('is-active', tab === 'admin');
+            document.getElementById('navActivity').classList.toggle('is-active', tab === 'activity');
             if (tab === 'admin') loadAdminData();
+            if (tab === 'activity') loadActivity();
+        }
+
+        const ACTIVITY_LABELS = {
+            LOGIN: 'Connexion', REGISTER: 'Inscription', USER_CREATE: 'Compte créé',
+            USER_STATUS: 'Statut modifié', USER_PASSWORD: 'Mot de passe réinitialisé',
+            USER_DELETE: 'Compte supprimé', PERMISSIONS: 'Droits modifiés', SETTINGS: 'Paramètres modifiés',
+            ACTIVITY_CLEAR: 'Journal effacé', UPLOAD: 'Téléversement', DOWNLOAD: 'Téléchargement',
+            CREATE_FOLDER: 'Dossier créé', RENAME: 'Renommage', MOVE: 'Déplacement',
+            DELETE: 'Suppression', EDIT: 'Modification'
+        };
+
+        async function loadActivity() {
+            const res = await fetch('/api/admin/activity', {
+                headers: { 'Authorization': `Bearer ${storage.getItem('token')}` }
+            });
+            if (!res.ok) { notify('Impossible de charger le journal.', 'error'); return; }
+            allActivity = await res.json();
+            renderActivity();
+        }
+
+        function activityMatchesFilter(entry) {
+            const filter = document.getElementById('activityFilter').value;
+            if (filter === 'all') return true;
+            if (filter === 'auth') return ['LOGIN', 'REGISTER', 'USER_CREATE', 'USER_STATUS', 'USER_PASSWORD', 'USER_DELETE', 'PERMISSIONS', 'SETTINGS', 'ACTIVITY_CLEAR'].includes(entry.action);
+            if (filter === 'files') return ['UPLOAD', 'DOWNLOAD', 'EDIT', 'CREATE_FOLDER'].includes(entry.action);
+            if (filter === 'move') return ['MOVE', 'RENAME'].includes(entry.action);
+            if (filter === 'delete') return ['DELETE', 'USER_DELETE'].includes(entry.action);
+            return true;
+        }
+
+        function renderActivity() {
+            const tbody = document.getElementById('activityList');
+            const rows = (allActivity || []).filter(activityMatchesFilter);
+            document.getElementById('activityCount').textContent = `${rows.length} entrée(s)`;
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="4">Aucune activité enregistrée pour ce filtre.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.map(entry => `
+                <tr>
+                    <td class="p-3.5 text-xs font-semibold text-slate-600 dark:text-slate-400">${esc(formatDate(entry.at))}</td>
+                    <td class="p-3.5 font-bold">${esc(entry.username || 'système')}</td>
+                    <td class="p-3.5"><span class="activity-badge">${esc(ACTIVITY_LABELS[entry.action] || entry.action)}</span></td>
+                    <td class="p-3.5 text-xs text-slate-600 dark:text-slate-400">${esc(entry.detail || '—')}</td>
+                </tr>`).join('');
+        }
+
+        async function clearActivity() {
+            if (!confirm('Effacer tout le journal d’activité ?')) return;
+            const res = await fetch('/api/admin/activity', {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${storage.getItem('token')}` }
+            });
+            const data = await res.json().catch(() => ({}));
+            notify(data.message || data.error, res.ok ? 'ok' : 'error');
+            if (res.ok) loadActivity();
         }
 
         async function loadAdminData() {
@@ -1391,6 +2016,9 @@
                 users.forEach(u => {
                     const isApproved = u.status === 'APPROVED';
                     const isLoggedUser = user.username && user.username.toLowerCase() === u.username.toLowerCase();
+                    const permCell = (key, checked, title) => u.role === 'ADMIN'
+                        ? '<span class="text-[10px] font-extrabold text-slate-400 dark:text-slate-500" title="L\'administrateur a toujours ce droit">Toujours</span>'
+                        : `<input type="checkbox" class="w-4 h-4 accent-sky-600 cursor-pointer" ${checked ? 'checked' : ''} onchange="setUserRight(${jsStr(u.id)}, '${key}', this.checked)" title="${esc(title)}">`;
 
                     tbody.innerHTML += `
           <tr class="p-3.5 border-b border-slate-200 dark:border-slate-800">
@@ -1398,11 +2026,10 @@
             <td class="p-3.5"><span class="pill-role">${esc(u.role)}</span></td>
             <td class="p-3.5"><span class="pill-status ${isApproved ? 'ok' : 'pending'}">${esc(u.status)}</span></td>
             <td class="p-3.5 text-xs font-mono font-bold text-slate-600 dark:text-slate-400">${Number.isFinite(u.usedBytes) ? (u.usedBytes / (1024 * 1024)).toFixed(1) + ' MB' : '—'} / ${formatQuota(u.quotaMB)}</td>
-            <td class="p-3.5 text-center">
-              ${u.role === 'ADMIN'
-                ? '<span class="text-[10px] font-extrabold text-slate-400 dark:text-slate-500" title="L\'administrateur a toujours ce droit">Toujours</span>'
-                : `<input type="checkbox" class="w-4 h-4 accent-sky-600 cursor-pointer" ${u.canManageDirs ? 'checked' : ''} onchange="setDirRights(${jsStr(u.id)}, this.checked)" title="Autoriser à renommer/supprimer des dossiers">`}
-            </td>
+            <td class="p-3.5 text-center">${permCell('canManageDirs', !!u.canManageDirs, 'Renommer / déplacer / supprimer des dossiers')}</td>
+            <td class="p-3.5 text-center">${permCell('canEdit', u.canEdit !== false, 'Modifier le contenu des fichiers texte')}</td>
+            <td class="p-3.5 text-center">${permCell('canModify', u.canModify !== false, 'Renommer et supprimer des fichiers ou dossiers')}</td>
+            <td class="p-3.5 text-center">${permCell('canMove', u.canMove !== false, 'Déplacer des fichiers ou dossiers')}</td>
             <td class="p-3.5 text-right space-x-1.5">
               ${(!isApproved) ? `<button onclick="updateUserStatus(${jsStr(u.id)}, 'APPROVED')" class="row-btn approve">Approuver</button>` : ''}
               ${(isApproved && !isLoggedUser) ? `<button onclick="updateUserStatus(${jsStr(u.id)}, 'DISABLED')" class="row-btn disable">Désactiver</button>` : ''}
@@ -1433,7 +2060,13 @@
             const res = await fetch('/api/admin/users', {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${storage.getItem('token')}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password, role, quotaMB, canManageDirs: document.getElementById('newUserDirRights').checked })
+                body: JSON.stringify({
+                    username, password, role, quotaMB,
+                    canManageDirs: document.getElementById('newUserDirRights').checked,
+                    canEdit: document.getElementById('newUserEditRights').checked,
+                    canModify: document.getElementById('newUserModifyRights').checked,
+                    canMove: document.getElementById('newUserMoveRights').checked
+                })
             });
             const data = await res.json();
             notify(data.message || data.error, res.ok ? 'ok' : 'error');
@@ -1442,6 +2075,9 @@
                 document.getElementById('newUserPassword').value = '';
                 document.getElementById('newUserQuota').value = '2048';
                 document.getElementById('newUserDirRights').checked = false;
+                document.getElementById('newUserEditRights').checked = true;
+                document.getElementById('newUserModifyRights').checked = true;
+                document.getElementById('newUserMoveRights').checked = true;
                 loadAdminData();
             }
         }
@@ -1455,15 +2091,20 @@
             if (res.ok) loadAdminData();
         }
 
-        // Accorder/retirer le droit de renommer/supprimer des dossiers
-        async function setDirRights(id, checked) {
+        // Accorder/retirer un droit à un utilisateur (comme pour les dossiers)
+        async function setUserRight(id, key, checked) {
+            const ALLOWED = ['canManageDirs', 'canEdit', 'canModify', 'canMove'];
+            if (!ALLOWED.includes(key)) return;
             const res = await fetch(`/api/admin/users/${id}/permissions`, {
                 method: 'PUT',
                 headers: { 'Authorization': `Bearer ${storage.getItem('token')}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ canManageDirs: checked })
+                body: JSON.stringify({ [key]: checked })
             });
             const data = await res.json();
-            if (!res.ok) notify(data.error || 'Erreur lors de la mise à jour des droits.', 'error');
+            if (!res.ok) {
+                notify(data.error || 'Erreur lors de la mise à jour des droits.', 'error');
+                loadAdminData();
+            }
         }
 
         async function deleteUser(id, username) {
@@ -1537,6 +2178,7 @@
             if (e.key === 'Escape') {
                 closePreview();
                 closeActionModal();
+                closeEditor();
             }
         });
 
