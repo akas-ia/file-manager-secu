@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { readData, saveData, logActivity, DEFAULT_PERMISSIONS } = require('../config/database');
 const { publicUser } = require('../utils/permissions');
+const { notifyRegistration } = require('../utils/notify');
 const { signSession } = require('../config/session');
 
 // Inscription
@@ -47,6 +48,14 @@ router.post('/register', async (req, res) => {
     db.users.push(newUser);
     saveData(db);
     logActivity({ user: { id: newUser.id, username: newUser.username } }, 'REGISTER', cleanUsername);
+
+    // 🔔 Notification admin (fire-and-forget) : Teams peut être absent ou en panne
+    // sans faire échouer l'inscription. Le mot de passe n'est jamais transmis.
+    void notifyRegistration({
+        username: newUser.username,
+        role: newUser.role,
+        status: newUser.status
+    });
 
     // Créer le dossier racine de l'utilisateur
     //fs.mkdirSync(path.join(__dirname, '../../uploads', username), { recursive: true });

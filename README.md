@@ -11,7 +11,7 @@
 - **Téléversement & Drag & Drop :** Importation de fichiers simples ou multiples par glisser-déposer.
 - **Aperçu multimédia :** Visualisation directe dans le navigateur pour les images, vidéos, fichiers PDF, code et texte brut.
 - **Téléchargement & Suppression :** Récupération et nettoyage des fichiers en un clic.
-- **Renommage & Déplacement :** Actions en un clic ou par glisser-déposer d'un élément sur un dossier.
+- **Renommage & Déplacement :** Actions en un clic ou par glisser-déposer d'un élément sur un dossier, avec confirmation de la destination avant tout déplacement.
 - **Tri & filtres :** Tri par nom, taille ou date de modification ; filtre par type (images, documents, médias, code…).
 - **Éditeur en ligne :** Modification directe des fichiers texte (2 Mo maximum).
 - **Recherche instantanée :** Filtrage dynamique des fichiers et dossiers par nom.
@@ -22,6 +22,7 @@
 - **Timeout d'inactivité :** 4 heures par défaut, configurable via `SESSION_IDLE_MINUTES` au démarrage. Toute activité prolonge la session ; à l'expiration, l'interface se déconnecte automatiquement.
 - Déconnexion automatique de l'interface à l'expiration du token ou si le compte est désactivé, avec message sur l'écran de connexion.
 - Changement de mot de passe sécurisé depuis l'interface utilisateur.
+- **Notification admin :** à chaque inscription, un message Teams indique l'utilisateur, son rôle et le statut du compte (`APPROVED` ou `PENDING`). Le mot de passe n'est jamais transmis.
 - Gestion du quota de stockage avec barre de progression en dégradé.
 
 ### 🛡️ Panneau d'Administration (Rôle ADMIN)
@@ -101,6 +102,8 @@ Rendez-vous ensuite sur `http://localhost:3000` (ou sur le port défini par `POR
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | — | Compte administrateur initial. |
 | `ALLOW_PUBLIC_REGISTER` | `true` | Autorise l'inscription publique. |
 | `REQUIRE_ADMIN_APPROVAL` | `false` | Validation manuelle des nouveaux comptes. |
+| `TEAMS_WEBHOOK_URL` | — | Webhook Teams pour notifier l'admin à chaque inscription (vide = désactivé). |
+| `TEAMS_NOTIFY_TIMEOUT_MS` | `5000` | Délai maximum d'envoi de la notification, en millisecondes. |
 
 La durée d'inactivité peut aussi être surchargée au lancement sans modifier le fichier :
 
@@ -109,6 +112,14 @@ SESSION_IDLE_MINUTES=60 node src/server.js
 ```
 
 Le token est renouvelé automatiquement tant que l'utilisateur est actif (requêtes API et interactions dans l'interface). Passé le délai sans activité, la session expire côté serveur et l'IHM revient à l'écran de connexion.
+
+### 🔔 Notification Teams des inscriptions
+
+1. Dans Teams, créer un **flux entrant** (Connecteur Incoming Webhook) ou un workflow Power Automate « *When a Teams webhook request is received* » dans le canal de votre choix.
+2. Copier l'URL générée dans `TEAMS_WEBHOOK_URL` (dans `.env`, ou mieux, dans un Secret d'environnement en production).
+3. Redémarrer l'application.
+
+Chaque inscription envoie une carte Adaptive avec le nom d'utilisateur, le rôle, le statut du compte et la date. L'envoi est **non bloquant** : si le webhook est absent, invalide ou momentanément indisponible, l'inscription réussit quand même et un avertissement sans URL est journalisé côté serveur.
 
 ---
 

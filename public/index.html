@@ -774,7 +774,7 @@
         </div>
     </div>
 
-    <!-- MODAL D'ACTION (renommer / supprimer) -->
+    <!-- MODAL D'ACTION (renommer / déplacer / supprimer) -->
     <div id="actionModal" class="modal-backdrop hidden fixed inset-0 z-[60] flex items-center justify-center p-4"
         onclick="if(event.target===this)closeActionModal()">
         <div class="modal-card relative max-w-md w-full">
@@ -974,7 +974,7 @@
 
         // 🔄 Auto-réparation du cache : si la page en cache est périmée (ancienne version du JS),
         // on vide le stockage et on recharge pour éviter les erreurs de session sur Edge/Chrome
-        const APP_VERSION = 'v2026-11-30-b';
+        const APP_VERSION = 'v2026-11-30-d';
         if (storage.getItem('app_version') && storage.getItem('app_version') !== APP_VERSION) {
             storage.clear();
             storage.setItem('app_version', APP_VERSION);
@@ -1569,7 +1569,9 @@
 
         async function openActionModal(state) {
             actionModalState = state;
-            moveTargetPath = null;
+            // Un glisser-déposer fournit déjà la destination : la modale sert alors
+            // uniquement à confirmer le déplacement avant de l'envoyer au serveur.
+            moveTargetPath = state.targetPath ?? null;
             const confirmBtn = document.getElementById('actionModalConfirm');
             const body = document.getElementById('actionModalBody');
             const kind = state.isDir ? 'dossier' : 'fichier';
@@ -1599,16 +1601,30 @@
                     </label>`;
                 confirmBtn.disabled = true;
             } else if (state.type === 'move') {
-                document.getElementById('actionModalTitle').textContent = 'Déplacer';
+                const hasTarget = state.targetPath !== undefined && state.targetPath !== null;
+                document.getElementById('actionModalTitle').textContent = hasTarget ? 'Confirmer le déplacement' : 'Déplacer';
                 confirmBtn.textContent = 'Déplacer';
                 confirmBtn.classList.add('btn-primary');
-                confirmBtn.disabled = true;
+                confirmBtn.disabled = !hasTarget;
 
-                body.innerHTML = `
-                    <div class="modal-text">Choisissez le dossier de destination pour le <b>${kind}</b> « ${esc(name)} ».</div>
-                    <input id="actionMoveSearch" type="text" class="field" placeholder="Filtrer les dossiers..." oninput="filterMoveFolders()" autocomplete="off">
-                    <div id="moveFolderList" class="move-folder-list"><div class="modal-hint">Chargement des dossiers...</div></div>
-                    <div class="modal-hint">La racine est disponible en premier choix.</div>`;
+                if (hasTarget) {
+                    const targetText = state.targetPath === ''
+                        ? '<b>la racine</b>'
+                        : `le dossier <b>« ${esc(state.targetPath)} »</b>`;
+                    body.innerHTML = `
+                        <div class="modal-text">Vous êtes sur le point de déplacer le <b>${kind}</b> « ${esc(name)} » vers ${targetText}.</div>
+                        <div class="modal-warn">
+                            <i data-lucide="move-right" class="w-4 h-4 shrink-0"></i>
+                            <span>Vérifiez la destination avant de confirmer.</span>
+                        </div>
+                        <div class="modal-hint">Appuyez sur Entrée pour confirmer.</div>`;
+                } else {
+                    body.innerHTML = `
+                        <div class="modal-text">Choisissez le dossier de destination pour le <b>${kind}</b> « ${esc(name)} ».</div>
+                        <input id="actionMoveSearch" type="text" class="field" placeholder="Filtrer les dossiers..." oninput="filterMoveFolders()" autocomplete="off">
+                        <div id="moveFolderList" class="move-folder-list"><div class="modal-hint">Chargement des dossiers...</div></div>
+                        <div class="modal-hint">La racine est disponible en premier choix.</div>`;
+                }
             } else {
                 document.getElementById('actionModalTitle').textContent = 'Renommer';
                 confirmBtn.textContent = 'Renommer';
@@ -1624,7 +1640,11 @@
             lucide.createIcons();
             const input = document.getElementById('actionRenameInput');
             if (input) { input.focus(); input.select(); }
-            if (state.type === 'move') await loadMoveFolders(state);
+            if (state.type === 'move' && moveTargetPath !== null) {
+                document.getElementById('actionModalConfirm').focus();
+            } else if (state.type === 'move') {
+                await loadMoveFolders(state);
+            }
         }
 
         function toggleActionConfirm() {
@@ -1652,6 +1672,12 @@
                     : '';
                 if (moveTargetPath === sourceParent) {
                     notify('L’élément est déjà dans ce dossier.', 'info');
+                    closeActionModal();
+                    return;
+                }
+                if (state.isDir && (moveTargetPath === state.itemPath || moveTargetPath.startsWith(state.itemPath + '/'))) {
+                    notify('Impossible de déplacer un dossier dans lui-même.', 'error');
+                    closeActionModal();
                     return;
                 }
                 closeActionModal();
@@ -1819,7 +1845,14 @@
                 notify('Impossible de déplacer un dossier dans lui-même.', 'error');
                 return;
             }
-            await doMove(data.path, targetPath);
+            // 🔒 On ne déplace pas immédiatement : l'utilisateur doit confirmer la destination.
+            openActionModal({
+                type: 'move',
+                itemPath: data.path,
+                isDir: !!data.isDir,
+                oldName: data.path.split('/').pop(),
+                targetPath
+            });
         }
 
         // ✏️ Éditeur de texte en ligne
