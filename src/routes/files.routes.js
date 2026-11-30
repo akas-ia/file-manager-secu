@@ -223,10 +223,10 @@ router.put('/rename', auth, (req, res) => {
     if (oldFull === UPLOADS_ROOT) {
         return res.status(403).json({ error: 'Impossible de renommer la racine.' });
     }
-    // 🔒 Droit « Modification » (ou ancien droit dossiers pour un dossier)
+    // 🔒 Droit « Renommer / supprimer » (ou ancien droit dossiers pour un dossier)
     const isDir = fs.statSync(oldFull).isDirectory();
     if (!hasPermission(req, 'canModify', isDir)) {
-        return res.status(403).json({ error: `Modification refusée : vous n'avez pas le droit de renommer ce ${isDir ? 'dossier' : 'fichier'}.` });
+        return res.status(403).json({ error: `Renommage refusé : vous n'avez pas le droit de renommer ce ${isDir ? 'dossier' : 'fichier'}.` });
     }
     // 🛡️ Interdire de renommer en fichier sensible (users.json, .env, ...)
     if (isSensitiveName(safeName)) {
@@ -405,7 +405,7 @@ router.delete('/', auth, (req, res) => {
     if (fullPath === UPLOADS_ROOT) {
         return res.status(403).json({ error: 'Impossible de supprimer la racine.' });
     }
-    // 🔒 Droit « Modification » (ou ancien droit dossiers pour un dossier)
+    // 🔒 Droit « Renommer / supprimer » (ou ancien droit dossiers pour un dossier)
     const isDir = fs.statSync(fullPath).isDirectory();
     if (!hasPermission(req, 'canModify', isDir)) {
         return res.status(403).json({ error: `Suppression refusée : vous n'avez pas le droit de supprimer ce ${isDir ? 'dossier' : 'fichier'}.` });

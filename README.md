@@ -28,7 +28,7 @@
 - **Gestion des accès :** Validation ou refus manuel des nouveaux comptes.
 - **Paramètres système :** Activation/Désactivation des inscriptions publiques.
 - **Gestion des comptes :** Modification des rôles, suspension ou suppression d'utilisateurs.
-- **Droits par utilisateur :** Cases à cocher pour accorder/retirer l'édition du contenu, la modification (renommage/suppression) et le déplacement de fichiers/dossiers. L'administrateur est toujours autorisé ; l'ancien droit « Dossiers » reste compatible.
+- **Droits par utilisateur :** Cases à cocher pour accorder/retirer l'édition du contenu, le renommage/suppression et le déplacement de fichiers/dossiers. L'administrateur est toujours autorisé ; l'ancien droit « Dossiers » reste compatible.
 - **Suivi du stockage :** Visualisation de l'espace mémoire consommé par chaque utilisateur.
 - **Journal d'activité :** Historique filtrable des connexions et des actions sur les fichiers et les comptes.
 
