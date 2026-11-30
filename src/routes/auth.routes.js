@@ -5,8 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const { readData, saveData, logActivity, DEFAULT_PERMISSIONS } = require('../config/database');
 const { publicUser } = require('../utils/permissions');
-const { notifyRegistration } = require('../utils/notify');
+const { notifyRegistration, notifyPasswordResetRequest } = require('../utils/notify');
 const { signSession } = require('../config/session');
+
+const PASSWORD_RESET_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
 
 // Inscription
 router.post('/register', async (req, res) => {
@@ -65,6 +67,50 @@ router.post('/register', async (req, res) => {
         : 'Compte créé avec succès !';
 
     res.json({ message: msg });
+});
+
+// 🔑 Demande de réinitialisation : l'utilisateur propose un nouveau mot de passe,
+// l'administrateur doit l'approuver. Seul le hash bcrypt est stocké.
+router.post('/password-reset/request', async (req, res) => {
+    const { username, newPassword } = req.body || {};
+    const cleanUsername = String(username || '').trim();
+
+    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(cleanUsername) || typeof newPassword !== 'string' || newPassword.length < 8) {
+        return res.status(400).json({ error: 'Identifiant ou mot de passe invalide (8 caractères minimum).' });
+    }
+
+    const db = readData();
+    const user = db.users.find(u => u.username.toLowerCase() === cleanUsername.toLowerCase());
+    const genericMessage = 'Si ce compte existe, la demande a été transmise à l’administrateur.';
+
+    // 🛡️ Réponse identique si le compte n'existe pas (évite l'énumération des comptes).
+    if (!user) return res.json({ message: genericMessage });
+
+    const now = Date.now();
+    // 🧭 Contexte technique pour l'admin : utile pour recouper, mais ne prouve
+    // jamais à lui seul l'identité du demandeur.
+    const requestIp = String(req.ip || req.socket?.remoteAddress || '').slice(0, 64);
+    const requestUserAgent = String(req.headers['user-agent'] || '').slice(0, 250);
+
+    user.passwordResetRequest = {
+        passwordHash: await bcrypt.hash(newPassword, 10),
+        requestedAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + PASSWORD_RESET_TTL_MS).toISOString(),
+        ip: requestIp,
+        userAgent: requestUserAgent
+    };
+
+    saveData(db);
+    logActivity({ user: { id: user.id, username: user.username } }, 'PASSWORD_REQUEST',
+        `${user.username} (IP ${requestIp || 'inconnue'})`);
+
+    // 🔔 Notification admin (fire-and-forget), sans mot de passe ni hash.
+    void notifyPasswordResetRequest(
+        { username: user.username, role: user.role },
+        { request: user.passwordResetRequest }
+    );
+
+    res.json({ message: genericMessage });
 });
 
 // Connexion

@@ -22,6 +22,12 @@ module.exports = function authMiddleware(req, res, next) {
             return res.status(401).json({ error: 'Session terminée : compte indisponible.', code: 'SESSION_REVOKED' });
         }
 
+        // 🔑 Un changement de mot de passe incrémente la version de session :
+        // tous les jetons émis avant l'opération deviennent invalides.
+        if ((decoded.sv ?? 0) !== (user.sessionVersion ?? 0)) {
+            return res.status(401).json({ error: 'Session révoquée : reconnectez-vous.', code: 'SESSION_REVOKED' });
+        }
+
         // ⏱️ Timeout d'inactivité : chaque requête valide compte comme une activité.
         // On renouvelle le token quand la fenêtre est à moitié écoulée ; le frontend
         // récupère ce nouveau token via l'en-tête X-Session-Token.

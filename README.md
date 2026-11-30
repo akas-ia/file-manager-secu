@@ -22,11 +22,15 @@
 - **Timeout d'inactivité :** 4 heures par défaut, configurable via `SESSION_IDLE_MINUTES` au démarrage. Toute activité prolonge la session ; à l'expiration, l'interface se déconnecte automatiquement.
 - Déconnexion automatique de l'interface à l'expiration du token ou si le compte est désactivé, avec message sur l'écran de connexion.
 - Changement de mot de passe sécurisé depuis l'interface utilisateur.
-- **Notification admin :** à chaque inscription, un message Teams indique l'utilisateur, son rôle et le statut du compte (`APPROVED` ou `PENDING`). Le mot de passe n'est jamais transmis.
+- **Mot de passe oublié avec approbation admin :** l'utilisateur propose un nouveau mot de passe depuis l'écran de connexion ; la demande apparaît dans l'administration et doit être approuvée ou refusée. Seul un hash bcrypt est stocké, jamais le mot de passe en clair.
+- **Vérification manuelle obligatoire :** avant d'approuver, l'administrateur doit contacter l'utilisateur par un canal déjà connu (téléphone, Teams interne, en personne). L'IP et le navigateur sont affichés à titre indicatif et ne prouvent pas l'identité. Un avertissement et une confirmation explicite sont présentés dans l'interface.
+- **Révocation des sessions :** toute réinitialisation ou modification de mot de passe invalide immédiatement les jetons existants du compte concerné ; l'utilisateur à l'origine du changement reçoit automatiquement un nouveau jeton.
+- **Notifications admin Teams :** à chaque inscription, un message indique l'utilisateur, son rôle et le statut du compte (`APPROVED` ou `PENDING`). À chaque demande de réinitialisation, un message indique l'utilisateur, les dates, l'IP et le navigateur, avec un rappel de vérification d'identité. Aucun mot de passe ni hash n'est transmis.
 - Gestion du quota de stockage avec barre de progression en dégradé.
 
 ### 🛡️ Panneau d'Administration (Rôle ADMIN)
 - **Gestion des accès :** Validation ou refus manuel des nouveaux comptes.
+- **Demandes de réinitialisation :** Approbation ou refus après vérification manuelle de l'identité, avec contexte technique (IP, navigateur) et confirmation obligatoire.
 - **Paramètres système :** Activation/Désactivation des inscriptions publiques.
 - **Gestion des comptes :** Modification des rôles, suspension ou suppression d'utilisateurs.
 - **Droits par utilisateur :** Cases à cocher pour accorder/retirer l'édition du contenu, le renommage/suppression et le déplacement de fichiers/dossiers. L'administrateur est toujours autorisé ; l'ancien droit « Dossiers » reste compatible.
@@ -128,6 +132,7 @@ Chaque inscription envoie une carte Adaptive avec le nom d'utilisateur, le rôle
 ### 🔑 Authentification (`/api/auth`)
 - `POST /api/auth/register` : Créer un nouveau compte.
 - `POST /api/auth/login` : Se connecter et obtenir un token JWT.
+- `POST /api/auth/password-reset/request` : Demander une réinitialisation de mot de passe (`username`, `newPassword`) ; la demande doit être approuvée par un administrateur.
 
 ### 📂 Fichiers (`/api/files`)
 - `GET /api/files/browse?path=` : Lister les fichiers et dossiers du chemin spécifié.
@@ -143,7 +148,10 @@ Chaque inscription envoie une carte Adaptive avec le nom d'utilisateur, le rôle
 ### ⚙️ Administration (`/api/admin`)
 - `GET /api/admin/settings` : Récupérer les paramètres système.
 - `POST /api/admin/settings` : Mettre à jour les paramètres système.
-- `GET /api/admin/users` : Lister tous les utilisateurs enregistrés.
+- `GET /api/admin/users` : Lister tous les utilisateurs enregistrés (sans aucun hash).
+- `GET /api/admin/password-requests` : Lister les demandes de réinitialisation en attente.
+- `POST /api/admin/password-requests/:id/approve` : Approuver une demande et activer le nouveau mot de passe.
+- `DELETE /api/admin/password-requests/:id` : Refuser une demande sans modifier le mot de passe.
 - `POST /api/admin/users` : Créer un compte (avec ses droits : `canManageDirs`, `canEdit`, `canModify`, `canMove`).
 - `PUT /api/admin/users/:id/permissions` : Accorder/retirer un droit (`canManageDirs`, `canEdit`, `canModify`, `canMove`).
 - `PUT /api/admin/users/:id/status` : Approuver ou désactiver un utilisateur.

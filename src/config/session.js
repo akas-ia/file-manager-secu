@@ -18,7 +18,8 @@ function signSession(user) {
             id: user.id,
             username: user.username,
             role: user.role,
-            canManageDirs: !!user.canManageDirs
+            canManageDirs: !!user.canManageDirs,
+            sv: user.sessionVersion || 0
         },
         process.env.JWT_SECRET,
         { expiresIn: TTL_SECONDS }

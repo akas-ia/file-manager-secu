@@ -476,10 +476,40 @@
                         <button type="submit" id="authBtn" class="btn btn-primary btn-block">Se connecter</button>
                     </form>
 
+                    <button type="button" id="forgotPasswordBtn" onclick="openPasswordRequestModal()" class="auth-switch" style="margin-top:10px;">
+                        Mot de passe oublié ?
+                    </button>
+
                     <div class="auth-divider"><span>ou</span></div>
                     <button onclick="toggleAuthMode()" id="toggleBtn" class="auth-switch">Créer un nouveau compte</button>
                 </div>
             </section>
+        </div>
+    </div>
+
+    <!-- DEMANDE DE RÉINITIALISATION DU MOT DE PASSE -->
+    <div id="passwordRequestModal" class="modal-backdrop hidden fixed inset-0 z-[65] flex items-center justify-center p-4"
+        onclick="if(event.target===this)closePasswordRequestModal()">
+        <div class="modal-card relative max-w-md w-full">
+            <div class="modal-head">
+                <h3>Réinitialiser le mot de passe</h3>
+                <button onclick="closePasswordRequestModal()" class="icon-btn" style="width:32px;height:32px;border-radius:9px;" title="Fermer"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="modal-body" style="display:grid; gap:14px;">
+                <div class="modal-text">
+                    Saisissez votre identifiant et le nouveau mot de passe souhaité. L’administrateur devra approuver la demande avant qu’il ne soit actif.
+                </div>
+                <input id="resetRequestUsername" type="text" class="field" placeholder="Votre identifiant" autocomplete="username">
+                <input id="resetRequestPassword" type="password" class="field" placeholder="Nouveau mot de passe (8+ caractères)" autocomplete="new-password">
+                <input id="resetRequestPasswordConfirm" type="password" class="field" placeholder="Confirmer le nouveau mot de passe" autocomplete="new-password"
+                    onkeydown="if(event.key==='Enter')submitPasswordRequest()">
+                <div class="modal-hint">Le mot de passe actuel reste valable jusqu’à l’approbation de l’administrateur.</div>
+                <div class="modal-hint">Après l’envoi, un administrateur vous contactera par un canal déjà connu pour vérifier votre identité. Ne communiquez jamais votre mot de passe.</div>
+            </div>
+            <div class="modal-foot">
+                <button onclick="closePasswordRequestModal()" class="btn btn-soft">Annuler</button>
+                <button id="resetRequestSubmit" onclick="submitPasswordRequest()" class="btn btn-primary">Envoyer la demande</button>
+            </div>
         </div>
     </div>
 
@@ -689,6 +719,22 @@
                                 <label class="perm-label" title="Renommer et supprimer des fichiers ou dossiers"><input type="checkbox" id="newUserModifyRights" checked> Renommer / suppr.</label>
                                 <label class="perm-label" title="Déplacer des fichiers ou dossiers"><input type="checkbox" id="newUserMoveRights" checked> Déplacement</label>
                             </div>
+                        </div>
+                    </div>
+
+                    <div class="app-card admin-card">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+                            <h3 class="section-title" style="margin:0;"><span class="dot"></span> Demandes de réinitialisation</h3>
+                            <span id="passwordRequestCount" class="pill-status pending">0</span>
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:flex-start; padding:11px 13px; margin-bottom:12px; border:1px solid rgba(245,158,11,.38); border-radius:12px; background:rgba(245,158,11,.10);">
+                            <i data-lucide="alert-triangle" class="w-4 h-4" style="flex:0 0 auto; margin-top:2px; color:#d97706;"></i>
+                            <div style="font-size:11px; line-height:1.55; color:var(--text);">
+                                <strong>Vérification d’identité obligatoire.</strong> Contactez l’utilisateur par un canal déjà connu (téléphone, Teams interne, en personne). N’approuvez jamais sur simple demande entrante. L’IP et le navigateur sont indicatifs et ne prouvent pas son identité.
+                            </div>
+                        </div>
+                        <div id="passwordRequestList" style="display:grid; gap:10px;">
+                            <div class="modal-hint">Aucune demande en attente.</div>
                         </div>
                     </div>
 
@@ -917,6 +963,14 @@
             storage.setItem('token', fresh);
         }
 
+        // 🔑 Le serveur renvoie un jeton à jour après un changement de son propre mot de passe
+        // (l'ancien jeton est révoqué par l'incrément de version de session).
+        function adoptSessionToken(data) {
+            if (!data || !data.token || sessionEnding) return;
+            token = data.token;
+            storage.setItem('token', token);
+        }
+
         // Toute action utilisateur compte comme une activité (au plus une requête par minute).
         async function noteActivity() {
             if (!token || sessionEnding || document.hidden) return;
@@ -954,7 +1008,7 @@
                     try {
                         const body = await res.clone().json();
                         if (body.code === 'SESSION_EXPIRED') message = 'Votre session a expiré. Connectez-vous à nouveau.';
-                        else if (body.code === 'SESSION_REVOKED') message = 'Votre compte a été désactivé. Connectez-vous à nouveau.';
+                        else if (body.code === 'SESSION_REVOKED') message = 'Votre session a été révoquée. Connectez-vous à nouveau.';
                         else if (body.code === 'NO_TOKEN') message = 'Votre session est terminée. Connectez-vous à nouveau.';
                         else if (body.error) message = body.error;
                     } catch (err) { }
@@ -974,7 +1028,7 @@
 
         // 🔄 Auto-réparation du cache : si la page en cache est périmée (ancienne version du JS),
         // on vide le stockage et on recharge pour éviter les erreurs de session sur Edge/Chrome
-        const APP_VERSION = 'v2026-11-30-d';
+        const APP_VERSION = 'v2026-12-01-a';
         if (storage.getItem('app_version') && storage.getItem('app_version') !== APP_VERSION) {
             storage.clear();
             storage.setItem('app_version', APP_VERSION);
@@ -1103,7 +1157,63 @@
             document.getElementById('authSubtitle').innerText = isRegister
                 ? "Créez un compte pour téléverser et télécharger vos fichiers."
                 : "Connectez-vous pour téléverser et télécharger vos fichiers.";
+            document.getElementById('forgotPasswordBtn').classList.toggle('hidden', isRegister);
             document.getElementById('authAlert').classList.add('hidden');
+        }
+
+        function openPasswordRequestModal() {
+            document.getElementById('resetRequestUsername').value = document.getElementById('authUsername').value.trim();
+            document.getElementById('resetRequestPassword').value = '';
+            document.getElementById('resetRequestPasswordConfirm').value = '';
+            document.getElementById('passwordRequestModal').classList.remove('hidden');
+            lucide.createIcons();
+            const target = document.getElementById('resetRequestUsername');
+            target.focus();
+            target.select();
+        }
+
+        function closePasswordRequestModal() {
+            document.getElementById('passwordRequestModal').classList.add('hidden');
+        }
+
+        async function submitPasswordRequest() {
+            const username = document.getElementById('resetRequestUsername').value.trim();
+            const newPassword = document.getElementById('resetRequestPassword').value;
+            const confirmPassword = document.getElementById('resetRequestPasswordConfirm').value;
+            const btn = document.getElementById('resetRequestSubmit');
+
+            if (!username || !newPassword || !confirmPassword) {
+                return notify('Tous les champs sont requis.', 'error');
+            }
+            if (newPassword.length < 8) {
+                return notify('Le nouveau mot de passe doit contenir au moins 8 caractères.', 'error');
+            }
+            if (newPassword !== confirmPassword) {
+                return notify('Les deux mots de passe ne correspondent pas.', 'error');
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Envoi...';
+            try {
+                const res = await fetch('/api/auth/password-reset/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, newPassword })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    notify(data.error || 'Impossible d’envoyer la demande.', 'error');
+                    return;
+                }
+                closePasswordRequestModal();
+                notify(data.message || 'Demande transmise à l’administrateur.', 'ok');
+                document.getElementById('authPassword').value = '';
+            } catch (err) {
+                notify('Impossible de contacter le serveur. Réessayez.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Envoyer la demande';
+            }
         }
 
         async function submitAuth() {
@@ -1980,6 +2090,8 @@
             LOGIN: 'Connexion', REGISTER: 'Inscription', USER_CREATE: 'Compte créé',
             USER_STATUS: 'Statut modifié', USER_PASSWORD: 'Mot de passe réinitialisé',
             USER_DELETE: 'Compte supprimé', PERMISSIONS: 'Droits modifiés', SETTINGS: 'Paramètres modifiés',
+            PASSWORD_REQUEST: 'Demande de réinit. MDP', PASSWORD_REQUEST_REJECTED: 'Demande de réinit. refusée',
+            PASSWORD_REQUEST_EXPIRED: 'Demande de réinit. expirée',
             ACTIVITY_CLEAR: 'Journal effacé', UPLOAD: 'Téléversement', DOWNLOAD: 'Téléchargement',
             CREATE_FOLDER: 'Dossier créé', RENAME: 'Renommage', MOVE: 'Déplacement',
             DELETE: 'Suppression', EDIT: 'Édition'
@@ -2042,6 +2154,7 @@
                     document.getElementById('setPublic').checked = !!set.allowPublicRegister;
                     document.getElementById('setApproval').checked = !!set.requireAdminApproval;
                 }
+                await loadPasswordRequests();
                 const resUsers = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${currentToken}` } });
                 if (!resUsers.ok) return;
 
@@ -2083,6 +2196,72 @@
                 headers: { 'Authorization': `Bearer ${storage.getItem('token')}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ allowPublicRegister: document.getElementById('setPublic').checked, requireAdminApproval: document.getElementById('setApproval').checked })
             });
+        }
+
+        async function loadPasswordRequests() {
+            const list = document.getElementById('passwordRequestList');
+            const count = document.getElementById('passwordRequestCount');
+            if (!list || !count) return;
+
+            try {
+                const res = await fetch('/api/admin/password-requests', {
+                    headers: { 'Authorization': `Bearer ${storage.getItem('token')}` }
+                });
+                if (!res.ok) return;
+
+                const requests = await res.json();
+                count.textContent = String(requests.length);
+                if (!requests.length) {
+                    list.innerHTML = '<div class="modal-hint">Aucune demande en attente.</div>';
+                    return;
+                }
+
+                const shortText = (value, max) => {
+                    const text = String(value || '');
+                    return esc(text.length > max ? text.slice(0, max) + '…' : text);
+                };
+
+                list.innerHTML = requests.map(r => `
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface-muted);">
+                        <div style="min-width:180px;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <strong style="color:var(--text);">${esc(r.username)}</strong>
+                                <span class="pill-role">${esc(r.role)}</span>
+                                ${r.expired ? '<span class="pill-status pending">Expirée</span>' : '<span class="pill-status pending">En attente</span>'}
+                            </div>
+                            <div class="modal-hint" style="margin-top:5px;">Demandée le ${formatDate(r.requestedAt)} · expire le ${formatDate(r.expiresAt)}</div>
+                            <div class="modal-hint" style="margin-top:4px; word-break:break-word;">Contexte technique (non vérifié) : IP ${shortText(r.ip || 'inconnue', 64)} · ${shortText(r.userAgent || 'navigateur inconnu', 120)}</div>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            ${r.expired ? '' : `<button onclick="approvePasswordRequest(${jsStr(r.userId)}, ${jsStr(r.username)})" class="row-btn approve">Approuver</button>`}
+                            <button onclick="rejectPasswordRequest(${jsStr(r.userId)}, ${jsStr(r.username)})" class="row-btn delete-user">Refuser</button>
+                        </div>
+                    </div>`).join('');
+                lucide.createIcons();
+            } catch (e) { }
+        }
+
+        async function approvePasswordRequest(userId, username) {
+            if (!confirm(`⚠️ VÉRIFICATION D’IDENTITÉ OBLIGATOIRE\n\nAvez-vous contacté « ${username} » par un canal déjà connu (téléphone, Teams interne, en personne) et confirmé qu’il/elle est bien à l’origine de la demande ?\n\nN’approuvez jamais sur simple demande entrante. Une fois approuvé, l’ancien mot de passe et les sessions existantes seront invalidés.\n\nApprouver la réinitialisation ?`)) return;
+            const res = await fetch(`/api/admin/password-requests/${userId}/approve`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${storage.getItem('token')}` }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) adoptSessionToken(data);
+            notify(data.message || data.error || 'Erreur lors de l’approbation.', res.ok ? 'ok' : 'error');
+            if (res.ok) loadAdminData();
+        }
+
+        async function rejectPasswordRequest(userId, username) {
+            if (!confirm(`Refuser la demande de réinitialisation de « ${username} » ?\n\nSon mot de passe actuel restera inchangé.`)) return;
+            const res = await fetch(`/api/admin/password-requests/${userId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${storage.getItem('token')}` }
+            });
+            const data = await res.json().catch(() => ({}));
+            notify(data.message || data.error || 'Erreur lors du refus.', res.ok ? 'ok' : 'error');
+            if (res.ok) loadAdminData();
         }
 
         async function createUser() {
@@ -2158,6 +2337,7 @@
                 body: JSON.stringify({ password: newPassword })
             });
             const data = await res.json();
+            if (res.ok) adoptSessionToken(data);
             notify(data.message || data.error, res.ok ? 'ok' : 'error');
             if (res.ok) loadAdminData();
         }
@@ -2173,6 +2353,7 @@
                 body: JSON.stringify({ oldPassword, newPassword })
             });
             const data = await res.json();
+            if (res.ok) adoptSessionToken(data);
             notify(data.message || data.error, res.ok ? 'ok' : 'error');
             if (res.ok) { document.getElementById('oldPass').value = ''; document.getElementById('newPass').value = ''; }
         }

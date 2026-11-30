@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const auth = require('../middlewares/auth');
 const admin = require('../middlewares/admin');
 const { readData, saveData, logActivity, DEFAULT_PERMISSIONS } = require('../config/database');
+const { signSession } = require('../config/session');
 
 router.use(auth, admin);
 
@@ -44,7 +45,69 @@ router.delete('/activity', (req, res) => {
 // Gestion Utilisateurs
 router.get('/users', (req, res) => {
     const db = readData();
-    res.json(db.users.map(({ password, ...u }) => u));
+    // 🛡️ Ne jamais exposer les hashes (mot de passe actuel ou demande en attente).
+    res.json(db.users.map(({ password, passwordResetRequest, ...u }) => u));
+});
+
+// 🔑 Demandes de réinitialisation en attente (métadonnées uniquement, jamais le hash)
+router.get('/password-requests', (req, res) => {
+    const db = readData();
+    const now = Date.now();
+    const requests = db.users
+        .filter(u => u.passwordResetRequest)
+        .map(u => ({
+            userId: u.id,
+            username: u.username,
+            role: u.role,
+            status: u.status,
+            requestedAt: u.passwordResetRequest.requestedAt,
+            expiresAt: u.passwordResetRequest.expiresAt,
+            ip: u.passwordResetRequest.ip || null,
+            userAgent: u.passwordResetRequest.userAgent || null,
+            expired: !u.passwordResetRequest.expiresAt || Date.parse(u.passwordResetRequest.expiresAt) <= now
+        }));
+    res.json(requests);
+});
+
+// ✅ Approuver une demande : le hash proposé devient le mot de passe actif
+router.post('/password-requests/:id/approve', (req, res) => {
+    const db = readData();
+    const user = db.users.find(u => u.id === req.params.id);
+    if (!user || !user.passwordResetRequest?.passwordHash) {
+        return res.status(404).json({ error: 'Demande introuvable.' });
+    }
+
+    const reset = user.passwordResetRequest;
+    if (!reset.expiresAt || Date.parse(reset.expiresAt) <= Date.now()) {
+        delete user.passwordResetRequest;
+        saveData(db);
+        logActivity(req, 'PASSWORD_REQUEST_EXPIRED', user.username);
+        return res.status(400).json({ error: 'Cette demande a expiré. L’utilisateur doit en créer une nouvelle.' });
+    }
+
+    user.password = reset.passwordHash;
+    delete user.passwordResetRequest;
+    user.sessionVersion = (user.sessionVersion || 0) + 1; // révoque les sessions existantes
+    saveData(db);
+    logActivity(req, 'USER_PASSWORD', `${user.username} (demande approuvée)`);
+    const response = { message: 'Demande approuvée. L’utilisateur peut se connecter avec son nouveau mot de passe.' };
+    // Si l'administrateur approuve sa propre demande, on lui renvoie un jeton valide.
+    if (user.id === req.user.id) response.token = signSession(user);
+    res.json(response);
+});
+
+// ❌ Refuser une demande sans modifier le mot de passe actuel
+router.delete('/password-requests/:id', (req, res) => {
+    const db = readData();
+    const user = db.users.find(u => u.id === req.params.id);
+    if (!user || !user.passwordResetRequest) {
+        return res.status(404).json({ error: 'Demande introuvable.' });
+    }
+
+    delete user.passwordResetRequest;
+    saveData(db);
+    logActivity(req, 'PASSWORD_REQUEST_REJECTED', user.username);
+    res.json({ message: 'Demande refusée. Le mot de passe actuel reste inchangé.' });
 });
 
 // Créer un utilisateur (directement approuvé, rôle et quota au choix)
@@ -153,9 +216,14 @@ router.put('/users/:id/password', async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
+    delete user.passwordResetRequest; // une demande en attente devient obsolète
+    user.sessionVersion = (user.sessionVersion || 0) + 1; // révoque les sessions existantes
     saveData(db);
     logActivity(req, 'USER_PASSWORD', user.username);
-    res.json({ message: 'Mot de passe réinitialisé avec succès.' });
+    const response = { message: 'Mot de passe réinitialisé avec succès.' };
+    // Si l'administrateur réinitialise son propre mot de passe, on lui renvoie un jeton valide.
+    if (user.id === req.user.id) response.token = signSession(user);
+    res.json(response);
 });
 
 router.delete('/users/:id', (req, res) => {
