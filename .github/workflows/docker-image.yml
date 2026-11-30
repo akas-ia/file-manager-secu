@@ -29,8 +29,8 @@ jobs:
 
     # 3. Construction avec le bon nommage ghcr.io (en minuscules)
     - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag ghcr.io/akas-ia/filemanager-secu:v1.1.1
+      run: docker build . --file Dockerfile --tag ghcr.io/akas-ia/filemanager-secu:v1.1.2
 
     # 4. Envoi effectif sur le registre GitHub
     - name: Push the Docker image
-      run: docker push ghcr.io/akas-ia/filemanager-secu:v1.1.1
+      run: docker push ghcr.io/akas-ia/filemanager-secu:v1.1.2
