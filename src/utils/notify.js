@@ -19,7 +19,7 @@ function safeError(err) {
 function getWebhookUrl() {
     const raw = process.env.TEAMS_WEBHOOK_URL;
     if (!raw || !raw.trim()) {
-        warnOnce('missing-url', 'TEAMS_WEBHOOK_URL absent : notifications d\'inscription désactivées.');
+        warnOnce('missing-url', 'TEAMS_WEBHOOK_URL absent : notifications Teams désactivées.');
         return null;
     }
 
@@ -114,4 +114,71 @@ function notifyRegistration(user, options = {}) {
     return sendTeamsMessage(payload);
 }
 
-module.exports = { notifyRegistration, sendTeamsMessage };
+// 🔑 Prévient l'administrateur qu'une demande de réinitialisation attend une
+// vérification d'identité. Aucun mot de passe ni hash n'est transmis.
+// Le contexte technique (IP, navigateur) aide l'admin mais ne prouve pas l'identité.
+function notifyPasswordResetRequest(user, options = {}) {
+    if (!user || !user.username) return Promise.resolve(false);
+
+    const reset = options.request || user.passwordResetRequest || {};
+    const formatDate = value => {
+        const date = value ? new Date(value) : new Date();
+        return isNaN(date.getTime())
+            ? 'inconnue'
+            : date.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+    };
+    const userAgent = String(reset.userAgent || 'inconnu').slice(0, 180);
+    const ip = String(reset.ip || 'inconnue').slice(0, 64);
+
+    const payload = {
+        type: 'message',
+        summary: 'Demande de réinitialisation de mot de passe — fileMnager',
+        attachments: [{
+            contentType: 'application/vnd.microsoft.card.adaptive',
+            contentUrl: null,
+            content: {
+                $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+                type: 'AdaptiveCard',
+                version: '1.4',
+                body: [
+                    {
+                        type: 'TextBlock',
+                        text: '🔑 Demande de réinitialisation — fileMnager',
+                        weight: 'Bolder',
+                        size: 'Medium',
+                        color: 'Warning',
+                        wrap: true
+                    },
+                    {
+                        type: 'TextBlock',
+                        text: '⚠️ Vérifiez l’identité par un canal déjà connu (téléphone, Teams interne, en personne) avant d’approuver. Ne validez jamais sur simple demande entrante.',
+                        weight: 'Bolder',
+                        color: 'Attention',
+                        wrap: true
+                    },
+                    {
+                        type: 'FactSet',
+                        facts: [
+                            { title: 'Utilisateur', value: String(user.username) },
+                            { title: 'Rôle', value: user.role === 'ADMIN' ? 'Administrateur' : 'Utilisateur' },
+                            { title: 'Demandée le', value: formatDate(reset.requestedAt) },
+                            { title: 'Expire le', value: formatDate(reset.expiresAt) },
+                            { title: 'IP signalée', value: ip },
+                            { title: 'Navigateur', value: userAgent }
+                        ]
+                    },
+                    {
+                        type: 'TextBlock',
+                        text: 'Le contexte technique ne prouve pas l’identité. La demande est visible dans Administration → Demandes de réinitialisation.',
+                        isSubtle: true,
+                        wrap: true
+                    }
+                ]
+            }
+        }]
+    };
+
+    return sendTeamsMessage(payload);
+}
+
+module.exports = { notifyRegistration, notifyPasswordResetRequest, sendTeamsMessage };

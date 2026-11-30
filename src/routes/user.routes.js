@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const auth = require('../middlewares/auth');
 const { readData, saveData } = require('../config/database');
 const { publicUser } = require('../utils/permissions');
+const { signSession } = require('../config/session');
 
 // 👤 Session courante : droits et quota relus en base à chaque chargement de l'interface
 router.get('/me', auth, (req, res) => {
@@ -23,8 +24,11 @@ router.post('/change-password', auth, async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
+    delete user.passwordResetRequest; // une demande en attente devient obsolète
+    user.sessionVersion = (user.sessionVersion || 0) + 1; // révoque les autres sessions
     saveData(db);
-    res.json({ message: 'Mot de passe mis à jour avec succès.' });
+    // L'utilisateur courant reçoit un jeton à jour pour ne pas être déconnecté.
+    res.json({ message: 'Mot de passe mis à jour avec succès.', token: signSession(user) });
 });
 
 module.exports = router;
