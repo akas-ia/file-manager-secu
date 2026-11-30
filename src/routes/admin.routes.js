@@ -96,7 +96,7 @@ router.post('/users', async (req, res) => {
     res.json({ message: 'Utilisateur créé avec succès.' });
 });
 
-// 🔒 Droits accordés/retirés par l'administrateur (édition, modification, déplacement, dossiers)
+// 🔒 Droits accordés/retirés par l'administrateur (édition, renommage/suppression, déplacement, dossiers)
 router.put('/users/:id/permissions', (req, res) => {
     const db = readData();
     const user = db.users.find(u => u.id === req.params.id);

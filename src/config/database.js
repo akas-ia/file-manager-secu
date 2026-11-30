@@ -91,10 +91,10 @@ function tryLoad(filePath) {
 // 🔐 Droits par utilisateur (administrateur toujours autorisé)
 // Valeurs par défaut : on conserve le comportement historique pour les fichiers.
 const DEFAULT_PERMISSIONS = {
-    canManageDirs: false,
-    canEdit: true,
-    canModify: true,
-    canMove: true
+    canManageDirs: false, // ancien droit « Dossiers » (compatibilité)
+    canEdit: true,        // éditer le contenu des fichiers texte
+    canModify: true,      // renommer / supprimer
+    canMove: true         // déplacer
 };
 
 // 🔄 Complète les comptes existants avec les droits manquants
