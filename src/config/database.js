@@ -88,6 +88,47 @@ function tryLoad(filePath) {
     return null;
 }
 
+// 🔐 Droits par utilisateur (administrateur toujours autorisé)
+// Valeurs par défaut : on conserve le comportement historique pour les fichiers.
+const DEFAULT_PERMISSIONS = {
+    canManageDirs: false,
+    canEdit: true,
+    canModify: true,
+    canMove: true
+};
+
+// 🔄 Complète les comptes existants avec les droits manquants
+function normalizePermissions(data) {
+    if (!data || !Array.isArray(data.users)) return;
+    let changed = false;
+    for (const u of data.users) {
+        for (const [key, value] of Object.entries(DEFAULT_PERMISSIONS)) {
+            if (typeof u[key] !== 'boolean') {
+                u[key] = value;
+                changed = true;
+            }
+        }
+    }
+    if (changed) saveData(data);
+}
+
+// 🔄 Migration : le quota par défaut passe de 500 Mo à 2 Go (2048 Mo)
+// Seuls les comptes encore à 500 Mo (ou moins) sont concernés.
+function migrateQuotas(data) {
+    if (!data || !Array.isArray(data.users)) return;
+    let changed = false;
+    for (const u of data.users) {
+        if (!Number.isFinite(u.quotaMB) || u.quotaMB <= 500) {
+            u.quotaMB = 2048;
+            changed = true;
+        }
+    }
+    if (changed) {
+        saveData(data);
+        console.log('⬆️ Quotas migrés vers 2 Go pour les comptes concernés.');
+    }
+}
+
 // Initialisation au démarrage
 function initDatabase() {
     ensureDataDir();
@@ -95,6 +136,8 @@ function initDatabase() {
     const main = tryLoad(DB_PATH);
     if (main) {
         console.log('🔐 users.json chargé : chiffrement AES-256-GCM actif.');
+        migrateQuotas(main);
+        normalizePermissions(main);
         return;
     }
 
@@ -103,6 +146,8 @@ function initDatabase() {
         console.warn('⚠️ users.json absent/altéré, restauration depuis users.json.bak.');
         fs.copyFileSync(BACKUP_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak);
+        normalizePermissions(bak);
         return;
     }
 
@@ -111,6 +156,8 @@ function initDatabase() {
         console.warn('⚠️ users.json et .bak absents/altérés, restauration depuis users.json.bak.1.');
         fs.copyFileSync(BACKUP2_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak2);
+        normalizePermissions(bak2);
         return;
     }
 
@@ -131,7 +178,10 @@ function initDatabase() {
 
 function readData() {
     const obj = tryLoad(DB_PATH);
-    if (obj) return obj;
+    if (obj) {
+        normalizePermissions(obj);
+        return obj;
+    }
 
     // 🔧 Auto-réparation à chaud depuis les backups (si suppression/altération pendant le runtime)
     const bak = tryLoad(BACKUP_PATH);
@@ -139,6 +189,8 @@ function readData() {
         console.warn('⚠️ users.json absent/altéré, restauration auto depuis users.json.bak.');
         fs.copyFileSync(BACKUP_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak);
+        normalizePermissions(bak);
         return bak;
     }
     const bak2 = tryLoad(BACKUP2_PATH);
@@ -146,10 +198,35 @@ function readData() {
         console.warn('⚠️ users.json et .bak absents/altérés, restauration auto depuis users.json.bak.1.');
         fs.copyFileSync(BACKUP2_PATH, DB_PATH);
         safeChmod(DB_PATH);
+        migrateQuotas(bak2);
+        normalizePermissions(bak2);
         return bak2;
     }
 
     throw new Error('Base de données users.json illisible ou modifiée.');
+}
+
+const MAX_ACTIVITY = 500;
+
+// 📝 Journal d'activité : trace légère des actions sensibles (sans contenu de fichier)
+function logActivity(req, action, detail = '') {
+    try {
+        const db = readData();
+        if (!Array.isArray(db.activity)) db.activity = [];
+        db.activity.unshift({
+            id: Date.now().toString() + '-' + Math.random().toString(36).slice(2, 7),
+            at: new Date().toISOString(),
+            userId: req?.user?.id || null,
+            username: req?.user?.username || 'système',
+            action: String(action || 'ACTION').slice(0, 40),
+            detail: String(detail || '').slice(0, 300)
+        });
+        if (db.activity.length > MAX_ACTIVITY) db.activity.length = MAX_ACTIVITY;
+        saveData(db);
+    } catch (err) {
+        // 🛡️ Le journal ne doit jamais faire échouer l'action principale
+        console.warn('⚠️ Journal d\'activité indisponible :', err.message);
+    }
 }
 
 function saveData(data) {
@@ -175,4 +252,4 @@ function saveData(data) {
 
 initDatabase();
 
-module.exports = { readData, saveData };
+module.exports = { readData, saveData, logActivity, DEFAULT_PERMISSIONS };

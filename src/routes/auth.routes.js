@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
-const { readData, saveData } = require('../config/database');
+const { readData, saveData, logActivity, DEFAULT_PERMISSIONS } = require('../config/database');
+const { publicUser } = require('../utils/permissions');
+const { signSession } = require('../config/session');
 
 // Inscription
 router.post('/register', async (req, res) => {
@@ -39,11 +40,13 @@ router.post('/register', async (req, res) => {
         password: hashedPassword,
         role: isFirstUser ? 'ADMIN' : 'USER',
         status: (isFirstUser || !db.settings.requireAdminApproval) ? 'APPROVED' : 'PENDING',
-        quotaMB: 500
+        quotaMB: 2048, // 2 Go
+        ...DEFAULT_PERMISSIONS
     };
 
     db.users.push(newUser);
     saveData(db);
+    logActivity({ user: { id: newUser.id, username: newUser.username } }, 'REGISTER', cleanUsername);
 
     // Créer le dossier racine de l'utilisateur
     //fs.mkdirSync(path.join(__dirname, '../../uploads', username), { recursive: true });
@@ -70,15 +73,14 @@ router.post('/login', async (req, res) => {
     const validPass = await bcrypt.compare(password, user.password);
     if (!validPass) return res.status(400).json({ error: 'Identifiant ou mot de passe incorrect.' });
 
-    const token = jwt.sign(
-        { id: user.id, username: user.username, role: user.role, canManageDirs: !!user.canManageDirs },
-        process.env.JWT_SECRET,
-        { expiresIn: '8h' }
-    );
+    // Durée de vie = timeout d'inactivité configurable (4 h par défaut).
+    const token = signSession(user);
+
+    logActivity({ user: { id: user.id, username: user.username } }, 'LOGIN', user.username);
 
     res.json({
         token,
-        user: { id: user.id, username: user.username, role: user.role, canManageDirs: !!user.canManageDirs }
+        user: publicUser(user)
     });
 });
 

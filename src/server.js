@@ -99,5 +99,5 @@ app.get('*', (req, res) => {
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
-    console.log(`🚀 Serveur CloudSpace lancé sur http://localhost:${PORT}`);
+    console.log(`🚀 Serveur fileMnager lancé sur http://localhost:${PORT}`);
 });

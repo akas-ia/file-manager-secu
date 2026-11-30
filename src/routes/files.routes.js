@@ -4,7 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const auth = require('../middlewares/auth');
 const upload = require('../utils/storage');
-const { readData } = require('../config/database');
+const { readData, logActivity } = require('../config/database');
+const { hasPermission } = require('../utils/permissions');
 
 // Dossier Racine = Le point de montage du NAS
 const UPLOADS_ROOT = path.resolve(__dirname, '../../uploads');
@@ -19,6 +20,16 @@ function isSensitiveName(name) {
     return SENSITIVE_FILES.includes(lower) || lower.startsWith('users.json') || name.startsWith('.');
 }
 
+// ✏️ Seuls les fichiers texte peuvent être modifiés en ligne (et sous une taille raisonnable)
+const EDITABLE_EXT = ['txt', 'md', 'markdown', 'csv', 'json', 'js', 'jsx', 'ts', 'tsx', 'html', 'htm',
+    'css', 'scss', 'xml', 'yaml', 'yml', 'ini', 'log', 'py', 'java', 'c', 'cpp', 'sh', 'sql', 'vue', 'php', 'rb', 'go', 'rs'];
+const MAX_EDIT_BYTES = 2 * 1024 * 1024;
+
+function isEditableName(name) {
+    const ext = String(name).split('.').pop().toLowerCase();
+    return EDITABLE_EXT.includes(ext);
+}
+
 function isInside(base, target) {
     const rel = path.relative(base, target);
     return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
@@ -27,16 +38,6 @@ function isInside(base, target) {
 function isSensitive(p) {
     const parts = p.split(path.sep);
     return parts.some(part => isSensitiveName(part));
-}
-
-// 🔒 L'utilisateur a-t-il le droit de renommer/supprimer des dossiers ?
-// L'admin a toujours ce droit ; les autres doivent l'avoir reçu via canManageDirs.
-// Lecture en base (et non du token) pour que le droit s'applique immédiatement après l'octroi.
-function canManageDirs(req) {
-    if (req.user.role === 'ADMIN') return true;
-    const db = readData();
-    const u = db.users.find(x => x.id === req.user.id);
-    return !!(u && u.canManageDirs);
 }
 
 // 🔎 Résout un chemin utilisateur en chemin absolu sûr (dans UPLOADS_ROOT)
@@ -82,7 +83,7 @@ router.get('/browse', auth, (req, res) => {
             .map(name => {
                 try {
                     const stat = fs.statSync(path.join(targetDir, name));
-                    return { name, size: stat.size, isDirectory: stat.isDirectory() };
+                    return { name, size: stat.size, isDirectory: stat.isDirectory(), modified: stat.mtimeMs };
                 } catch (err) {
                     return null; // Skip file if we can't read it
                 }
@@ -99,7 +100,7 @@ router.get('/browse', auth, (req, res) => {
         items,
         parentPath: req.query.path ? (path.dirname(req.query.path) === '.' ? '' : path.dirname(req.query.path)) : null,
         usedBytes: getFolderSize(UPLOADS_ROOT),
-        quotaBytes: (userData?.quotaMB || 500) * 1024 * 1024
+        quotaBytes: (userData?.quotaMB || 2048) * 1024 * 1024
     });
 });
 
@@ -126,10 +127,13 @@ router.get('/search', auth, (req, res) => {
             if (entry.name.toLowerCase().includes(q)) {
                 const itemPath = rel ? `${rel}/${entry.name}` : entry.name;
                 let size = 0;
-                if (!entry.isDirectory()) {
-                    try { size = fs.statSync(path.join(dir, entry.name)).size; } catch (err) { }
-                }
-                results.push({ name: entry.name, size, isDirectory: entry.isDirectory(), path: itemPath });
+                let modified = 0;
+                try {
+                    const stat = fs.statSync(path.join(dir, entry.name));
+                    size = stat.size;
+                    modified = stat.mtimeMs;
+                } catch (err) { }
+                results.push({ name: entry.name, size, modified, isDirectory: entry.isDirectory(), path: itemPath });
             }
 
             if (entry.isDirectory()) {
@@ -142,8 +146,34 @@ router.get('/search', auth, (req, res) => {
     res.json({ items: results });
 });
 
+// 2bis. Liste des dossiers (sélecteur de destination pour le déplacement)
+router.get('/folders', auth, (req, res) => {
+    const folders = [];
+
+    function walk(dir, rel, level) {
+        let entries;
+        try {
+            entries = fs.readdirSync(dir, { withFileTypes: true });
+        } catch (err) {
+            return;
+        }
+        for (const entry of entries) {
+            if (!entry.isDirectory() || isSensitiveName(entry.name)) continue;
+            const folderPath = rel ? `${rel}/${entry.name}` : entry.name;
+            folders.push({ path: folderPath, name: entry.name, level });
+            walk(path.join(dir, entry.name), folderPath, level + 1);
+        }
+    }
+
+    walk(UPLOADS_ROOT, '', 0);
+    folders.sort((a, b) => a.path.localeCompare(b.path, 'fr'));
+    res.json({ items: folders });
+});
+
 // 3. Téléverser
 router.post('/upload', auth, upload.array('files'), (req, res) => {
+    const files = req.files || [];
+    logActivity(req, 'UPLOAD', `${files.length} fichier(s) dans ${req.body?.folderPath || 'la racine'}`);
     res.json({ message: 'Fichiers envoyés sur le NAS !' });
 });
 
@@ -167,6 +197,7 @@ router.post('/folder', auth, (req, res) => {
 
     try {
         fs.mkdirSync(target, { recursive: true });
+        logActivity(req, 'CREATE_FOLDER', safeName + (parentPath ? ` dans ${parentPath}` : ' à la racine'));
         res.json({ message: 'Dossier créé.' });
     } catch (err) {
         res.status(500).json({ error: 'Impossible de créer le dossier (erreur de permission).' });
@@ -192,9 +223,10 @@ router.put('/rename', auth, (req, res) => {
     if (oldFull === UPLOADS_ROOT) {
         return res.status(403).json({ error: 'Impossible de renommer la racine.' });
     }
-    // 🔒 Seuls les administrateurs et les utilisateurs autorisés peuvent renommer un dossier
-    if (fs.statSync(oldFull).isDirectory() && !canManageDirs(req)) {
-        return res.status(403).json({ error: 'Seul l\'administrateur peut renommer un dossier.' });
+    // 🔒 Droit « Modification » (ou ancien droit dossiers pour un dossier)
+    const isDir = fs.statSync(oldFull).isDirectory();
+    if (!hasPermission(req, 'canModify', isDir)) {
+        return res.status(403).json({ error: `Modification refusée : vous n'avez pas le droit de renommer ce ${isDir ? 'dossier' : 'fichier'}.` });
     }
     // 🛡️ Interdire de renommer en fichier sensible (users.json, .env, ...)
     if (isSensitiveName(safeName)) {
@@ -211,9 +243,63 @@ router.put('/rename', auth, (req, res) => {
 
     try {
         fs.renameSync(oldFull, newFull);
+        logActivity(req, 'RENAME', `${itemPath} → ${safeName}`);
         res.json({ message: 'Élément renommé.' });
     } catch (err) {
         res.status(500).json({ error: 'Impossible de renommer l\'élément (erreur de permission).' });
+    }
+});
+
+// 4bis. Déplacer un fichier ou un dossier vers un autre dossier
+router.put('/move', auth, (req, res) => {
+    const { itemPath, targetPath } = req.body || {};
+    if (!itemPath || typeof itemPath !== 'string' || typeof targetPath !== 'string') {
+        return res.status(400).json({ error: 'Paramètres invalides.' });
+    }
+
+    const oldFull = resolveSafe(itemPath);
+    const targetFull = resolveSafe(targetPath);
+    if (!oldFull || !targetFull) {
+        return res.status(400).json({ error: 'Chemin interdit.' });
+    }
+    if (!fs.existsSync(oldFull)) {
+        return res.status(404).json({ error: 'Élément introuvable.' });
+    }
+    if (!fs.existsSync(targetFull) || !fs.statSync(targetFull).isDirectory()) {
+        return res.status(400).json({ error: 'Dossier de destination introuvable.' });
+    }
+    if (oldFull === UPLOADS_ROOT) {
+        return res.status(403).json({ error: 'Impossible de déplacer la racine.' });
+    }
+    // 🛡️ Ni la source ni la destination ne doivent toucher un fichier système/sensible
+    if (isSensitive(oldFull) || isSensitive(targetFull)) {
+        return res.status(403).json({ error: 'Chemin interdit.' });
+    }
+
+    const sourceIsDir = fs.statSync(oldFull).isDirectory();
+    // 🔒 Droit « Déplacement » (ou ancien droit dossiers pour un dossier)
+    if (!hasPermission(req, 'canMove', sourceIsDir)) {
+        return res.status(403).json({ error: `Déplacement refusé : vous n'avez pas le droit de déplacer ce ${sourceIsDir ? 'dossier' : 'fichier'}.` });
+    }
+    // 🛡️ Interdire de déplacer un dossier dans lui-même ou dans un de ses descendants
+    if (sourceIsDir && isInside(oldFull, targetFull)) {
+        return res.status(400).json({ error: 'Impossible de déplacer un dossier dans lui-même.' });
+    }
+
+    const newFull = path.resolve(targetFull, path.basename(oldFull));
+    if (!isInside(UPLOADS_ROOT, newFull)) {
+        return res.status(400).json({ error: 'Chemin interdit.' });
+    }
+    if (fs.existsSync(newFull)) {
+        return res.status(400).json({ error: 'Un élément porte déjà ce nom dans le dossier cible.' });
+    }
+
+    try {
+        fs.renameSync(oldFull, newFull);
+        logActivity(req, 'MOVE', `${itemPath} → ${targetPath || 'racine'}`);
+        res.json({ message: 'Élément déplacé.' });
+    } catch (err) {
+        res.status(500).json({ error: 'Impossible de déplacer l\'élément (erreur de permission).' });
     }
 });
 
@@ -233,7 +319,77 @@ router.get('/download', auth, (req, res) => {
     if (req.query.preview === 'true') {
         return res.sendFile(fullPath);
     }
+    logActivity(req, 'DOWNLOAD', String(req.query.filePath || ''));
     res.download(fullPath);
+});
+
+// 5bis. Lire le contenu d'un fichier texte (éditeur en ligne)
+router.get('/content', auth, (req, res) => {
+    const filePath = req.query.filePath;
+    const fullPath = resolveSafe(filePath);
+
+    if (!fullPath) {
+        return res.status(400).json({ error: 'Chemin interdit.' });
+    }
+    if (!hasPermission(req, 'canEdit')) {
+        return res.status(403).json({ error: 'Édition refusée : vous n\'avez pas le droit de modifier le contenu des fichiers.' });
+    }
+    if (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+        return res.status(404).json({ error: 'Fichier introuvable.' });
+    }
+    if (isSensitive(fullPath) || !isEditableName(path.basename(fullPath))) {
+        return res.status(403).json({ error: 'Ce fichier ne peut pas être édité.' });
+    }
+    try {
+        const stat = fs.statSync(fullPath);
+        if (stat.size > MAX_EDIT_BYTES) {
+            return res.status(400).json({ error: 'Fichier trop volumineux pour être édité (2 Mo max).' });
+        }
+        res.json({ content: fs.readFileSync(fullPath, 'utf8'), name: path.basename(fullPath), modified: stat.mtimeMs });
+    } catch (err) {
+        res.status(500).json({ error: 'Impossible de lire le fichier.' });
+    }
+});
+
+// 5ter. Enregistrer les modifications de l'éditeur
+router.put('/content', auth, (req, res) => {
+    const { filePath, content } = req.body || {};
+    if (!filePath || typeof content !== 'string') {
+        return res.status(400).json({ error: 'Paramètres invalides.' });
+    }
+    const fullPath = resolveSafe(filePath);
+
+    if (!fullPath) {
+        return res.status(400).json({ error: 'Chemin interdit.' });
+    }
+    if (!hasPermission(req, 'canEdit')) {
+        return res.status(403).json({ error: 'Édition refusée : vous n\'avez pas le droit de modifier le contenu des fichiers.' });
+    }
+    if (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+        return res.status(404).json({ error: 'Fichier introuvable.' });
+    }
+    if (isSensitive(fullPath) || !isEditableName(path.basename(fullPath))) {
+        return res.status(403).json({ error: 'Ce fichier ne peut pas être édité.' });
+    }
+    const size = Buffer.byteLength(content, 'utf8');
+    if (size > MAX_EDIT_BYTES) {
+        return res.status(400).json({ error: 'Contenu trop volumineux (2 Mo max).' });
+    }
+
+    try {
+        const before = fs.statSync(fullPath).size;
+        const db = readData();
+        const userData = db.users.find(u => u.id === req.user.id);
+        const quotaBytes = (userData?.quotaMB || 2048) * 1024 * 1024;
+        if (getFolderSize(UPLOADS_ROOT) - before + size > quotaBytes) {
+            return res.status(400).json({ error: 'Quota dépassé : réduisez le contenu avant d’enregistrer.' });
+        }
+        fs.writeFileSync(fullPath, content, 'utf8');
+        logActivity(req, 'EDIT', String(filePath));
+        res.json({ message: 'Fichier enregistré.', modified: fs.statSync(fullPath).mtimeMs });
+    } catch (err) {
+        res.status(500).json({ error: 'Impossible d\'enregistrer le fichier.' });
+    }
 });
 
 // 5. Supprimer
@@ -249,13 +405,15 @@ router.delete('/', auth, (req, res) => {
     if (fullPath === UPLOADS_ROOT) {
         return res.status(403).json({ error: 'Impossible de supprimer la racine.' });
     }
-    // 🔒 Seuls les administrateurs et les utilisateurs autorisés peuvent supprimer un dossier
-    if (fs.statSync(fullPath).isDirectory() && !canManageDirs(req)) {
-        return res.status(403).json({ error: 'Seul l\'administrateur peut supprimer un dossier.' });
+    // 🔒 Droit « Modification » (ou ancien droit dossiers pour un dossier)
+    const isDir = fs.statSync(fullPath).isDirectory();
+    if (!hasPermission(req, 'canModify', isDir)) {
+        return res.status(403).json({ error: `Suppression refusée : vous n'avez pas le droit de supprimer ce ${isDir ? 'dossier' : 'fichier'}.` });
     }
 
     try {
         fs.rmSync(fullPath, { recursive: true, force: true });
+        logActivity(req, 'DELETE', String(req.body?.itemPath || ''));
         return res.json({ message: 'Élément supprimé.' });
     } catch (err) {
         return res.status(500).json({ error: 'Impossible de supprimer l\'élément (erreur de permission).' });
