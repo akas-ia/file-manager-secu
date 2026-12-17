@@ -75,7 +75,7 @@ function notifyRegistration(user, options = {}) {
 
     const payload = {
         type: 'message',
-        summary: 'Nouvelle inscription fileMnager',
+        summary: 'Nouvelle inscription fileManager',
         attachments: [{
             contentType: 'application/vnd.microsoft.card.adaptive',
             contentUrl: null,
@@ -86,7 +86,7 @@ function notifyRegistration(user, options = {}) {
                 body: [
                     {
                         type: 'TextBlock',
-                        text: '🆕 Nouvelle inscription — fileMnager',
+                        text: '🆕 Nouvelle inscription — fileManager',
                         weight: 'Bolder',
                         size: 'Medium',
                         color: 'Accent',
@@ -132,7 +132,7 @@ function notifyPasswordResetRequest(user, options = {}) {
 
     const payload = {
         type: 'message',
-        summary: 'Demande de réinitialisation de mot de passe — fileMnager',
+        summary: 'Demande de réinitialisation de mot de passe — fileManager',
         attachments: [{
             contentType: 'application/vnd.microsoft.card.adaptive',
             contentUrl: null,
@@ -143,7 +143,7 @@ function notifyPasswordResetRequest(user, options = {}) {
                 body: [
                     {
                         type: 'TextBlock',
-                        text: '🔑 Demande de réinitialisation — fileMnager',
+                        text: '🔑 Demande de réinitialisation — fileManager',
                         weight: 'Bolder',
                         size: 'Medium',
                         color: 'Warning',

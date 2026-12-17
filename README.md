@@ -1,6 +1,6 @@
-# ☁️ fileMnager
+# ☁️ fileManager
 
-**fileMnager** est une application web moderne et élégante d'exploration et de gestion de fichiers en nuage (type Google Drive / Nextcloud). Elle offre une interface réactive, un thème sombre/clair avec fort contraste, un système de gestion des utilisateurs avec panneau d'administration et des aperçus en ligne.
+**fileManager** est une application web moderne et élégante d'exploration et de gestion de fichiers en nuage (type Google Drive / Nextcloud). Elle offre une interface réactive, un thème sombre/clair avec fort contraste, un système de gestion des utilisateurs avec panneau d'administration et des aperçus en ligne.
 
 ---
 

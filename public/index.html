@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#36a1ea">
-    <title>fileMnager — Explorateur de fichiers</title>
+    <title>fileManager — Explorateur de fichiers</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="shortcut icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="favicon.svg">
@@ -448,7 +448,7 @@
                 <div class="auth-panel-inner">
                     <div class="auth-mobile-brand">
                         <div class="brand-mark p-2 rounded-xl"><i data-lucide="cloud" class="w-5 h-5"></i></div>
-                        <span>fileMnager</span>
+                        <span>fileManager</span>
                     </div>
 
                     <div class="auth-heading">
@@ -522,7 +522,7 @@
                 <div class="sidebar-top">
                     <div class="brand-mini">
                         <div class="brand-mark"><i data-lucide="cloud" class="w-5 h-5"></i></div>
-                        <span class="brand-name">fileMnager</span>
+                        <span class="brand-name">fileManager</span>
                     </div>
 
                     <!-- INTERRUPTEUR DE THÈME -->
@@ -1028,7 +1028,7 @@
 
         // 🔄 Auto-réparation du cache : si la page en cache est périmée (ancienne version du JS),
         // on vide le stockage et on recharge pour éviter les erreurs de session sur Edge/Chrome
-        const APP_VERSION = 'v2026-12-01-a';
+        const APP_VERSION = 'v2026-12-17-a';
         if (storage.getItem('app_version') && storage.getItem('app_version') !== APP_VERSION) {
             storage.clear();
             storage.setItem('app_version', APP_VERSION);
