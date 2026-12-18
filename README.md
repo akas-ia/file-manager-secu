@@ -61,8 +61,8 @@
 
 ### 2. Cloner le projet
 ```bash
-git clone https://github.com/votre-compte/cloudspace-pro.git
-cd cloudspace-pro
+git clone https://github.com/akasdevops/file-manager-secu.git
+cd file-manager-secu
 ```
 
 ### 3. Installer les dépendances
@@ -72,13 +72,18 @@ npm install
 
 ### 4. Structure des dossiers
 ```text
-cloudspace-pro/
+fileManager/
 ├── public/
 │   └── index.html       # Interface principale (Frontend)
-├── src/│        
+├── src/
+│   ├── config/          # Base chiffrée, session JWT
+│   ├── middlewares/     # Authentification JWT, vérification des rôles
+│   ├── routes/          # Routes API (auth, files, admin, user)
+│   ├── utils/           # Logs, notifications, permissions, stockage
 │   └── server.js        # Point d'entrée de l'application Express
+├── logs/                # Logs applicatifs persistants
 ├── uploads/             # Dossier de stockage des fichiers utilisateur
-├── data/                # Dossier de stockage des données BDD
+├── data/                # Données chiffrées et sauvegardes
 ├── .env                 # Variables d'environnement
 ├── package.json
 └── README.md
@@ -91,13 +96,14 @@ npm start
 npm run dev
 ```
 
-Rendez-vous ensuite sur `http://localhost:3000` (ou sur le port défini par `PORT` dans `.env`).
+Rendez-vous ensuite sur `http://localhost:8080` (ou sur le port défini par `PORT` dans `.env`).
 
 ### 6. Configuration (`.env`)
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `PORT` | `3000` | Port d'écoute du serveur. |
+| `PORT` | `8080` | Port d'écoute du serveur. |
+| `LOGS_DIR` | `./logs` | Dossier des logs applicatifs persistants. |
 | `SESSION_IDLE_MINUTES` | `240` | Timeout d'inactivité en minutes (240 = 4 h). |
 | `JWT_SECRET` | — | Secret de signature des tokens (obligatoire). |
 | `DB_SECRET` | — | Secret de chiffrement de la base `data/users.json`. |

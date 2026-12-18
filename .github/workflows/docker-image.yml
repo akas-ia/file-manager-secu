@@ -2,9 +2,9 @@ name: Docker Image CI
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "master", "feat/filemanager" ]
   pull_request:
-    branches: [ "master" ]
+    branches: [ "master", "feat/filemanager" ]
   workflow_dispatch: # Ajouté pour pouvoir le lancer manuellement aussi
 
 jobs:
