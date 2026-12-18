@@ -2,9 +2,9 @@ name: Docker Image CI
 
 on:
   push:
-    branches: [ "master", "feat/filemanager" ]
+    branches: [ "master"]
   pull_request:
-    branches: [ "master", "feat/filemanager" ]
+    branches: [ "master"]
   workflow_dispatch: # Ajouté pour pouvoir le lancer manuellement aussi
 
 jobs:
@@ -33,4 +33,4 @@ jobs:
 
     # 4. Envoi effectif sur le registre GitHub
     - name: Push the Docker image
-      run: docker push ghcr.io/akas-ia/filemanager-secu:v1.1.2
+      run: docker push ghcr.io/akas-ia/filemanager-secu:v1.1.3
