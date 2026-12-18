@@ -20,8 +20,8 @@ RUN npm ci --only=production
 COPY public ./public
 COPY src ./src
 
-# Déclarer les volumes pour conserver la BDD et les uploads sur l'hôte
-VOLUME ["/app/uploads", "/app/data"]
+# Déclarer les volumes pour conserver la BDD, les uploads et les logs sur l'hôte
+VOLUME ["/app/uploads", "/app/data", "/app/logs"]
 
 # Exposition du port de l'application
 EXPOSE 8080

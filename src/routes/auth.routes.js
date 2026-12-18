@@ -7,8 +7,16 @@ const { readData, saveData, logActivity, DEFAULT_PERMISSIONS } = require('../con
 const { publicUser } = require('../utils/permissions');
 const { notifyRegistration, notifyPasswordResetRequest } = require('../utils/notify');
 const { signSession } = require('../config/session');
+const logger = require('../utils/logger');
 
 const PASSWORD_RESET_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 jours
+
+function safeLog(value) {
+    return String(value || '').replace(/[\r\n\t]/g, ' ').slice(0, 64);
+}
+function requestIp(req) {
+    return safeLog(req.ip || req.socket?.remoteAddress || '-');
+}
 
 // Inscription
 router.post('/register', async (req, res) => {
@@ -117,21 +125,35 @@ router.post('/password-reset/request', async (req, res) => {
 router.post('/login', async (req, res) => {
     const { username, password } = req.body;
     const db = readData();
+    const cleanLogin = String(username || '').trim();
+    const ip = requestIp(req);
 
-    const user = db.users.find(u => u.username.toLowerCase() === username.toLowerCase());
-    if (!user) return res.status(400).json({ error: 'Identifiant ou mot de passe incorrect.' });
+    if (!cleanLogin || typeof password !== 'string') {
+        return res.status(400).json({ error: 'Identifiant ou mot de passe incorrect.' });
+    }
+
+    const user = db.users.find(u => u.username.toLowerCase() === cleanLogin.toLowerCase());
+    if (!user) {
+        logger.warn(`Échec de connexion : compte inconnu user=${safeLog(cleanLogin)} ip=${ip}`);
+        return res.status(400).json({ error: 'Identifiant ou mot de passe incorrect.' });
+    }
 
     if (user.status !== 'APPROVED') {
+        logger.warn(`Échec de connexion : compte non approuvé user=${safeLog(cleanLogin)} ip=${ip}`);
         return res.status(403).json({ error: 'Votre compte est en attente d\'approbation ou désactivé.' });
     }
 
     const validPass = await bcrypt.compare(password, user.password);
-    if (!validPass) return res.status(400).json({ error: 'Identifiant ou mot de passe incorrect.' });
+    if (!validPass) {
+        logger.warn(`Échec de connexion : mot de passe incorrect user=${safeLog(cleanLogin)} ip=${ip}`);
+        return res.status(400).json({ error: 'Identifiant ou mot de passe incorrect.' });
+    }
 
     // Durée de vie = timeout d'inactivité configurable (4 h par défaut).
     const token = signSession(user);
 
     logActivity({ user: { id: user.id, username: user.username } }, 'LOGIN', user.username);
+    logger.info(`Connexion réussie user=${safeLog(user.username)} ip=${ip}`);
 
     res.json({
         token,

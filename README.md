@@ -36,6 +36,7 @@
 - **Droits par utilisateur :** Cases à cocher pour accorder/retirer l'édition du contenu, le renommage/suppression et le déplacement de fichiers/dossiers. L'administrateur est toujours autorisé ; l'ancien droit « Dossiers » reste compatible.
 - **Suivi du stockage :** Visualisation de l'espace mémoire consommé par chaque utilisateur.
 - **Journal d'activité :** Historique filtrable des connexions et des actions sur les fichiers et les comptes.
+- **Logs applicatifs persistants :** `logs/app.log` consigne le démarrage, les avertissements, les erreurs, les échecs de connexion (identifiant et IP, jamais le mot de passe) et chaque requête API (méthode, chemin, statut, durée, IP). Rotation automatique en `app.log.1`, `app.log.2`, `app.log.3` (2 Mo max par fichier). Le dossier peut être personnalisé avec `LOGS_DIR` (par défaut `./logs`). Aucun mot de passe ni token n'est journalisé.
 
 ### 🎨 Design & Ergonomie
 - **Thème Sombre / Clair :** Basculement dynamique adapté aux préférences de l'utilisateur.

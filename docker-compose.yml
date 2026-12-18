@@ -13,4 +13,5 @@ services:
     volumes:
       - ./uploads:/app/uploads
       - ./data:/app/data
+      - ./logs:/app/logs
     restart: unless-stopped
