@@ -21,6 +21,7 @@ jobs:
 
     # 2. Connexion indispensable à ghcr.io
     - name: Log in to the Container registry
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master'
       uses: docker/login-action@v4
       with:
         registry: ghcr.io
@@ -33,4 +34,5 @@ jobs:
 
     # 4. Envoi effectif sur le registre GitHub
     - name: Push the Docker image
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master'
       run: docker push ghcr.io/akas-ia/filemanager-secu:v1.1.3
